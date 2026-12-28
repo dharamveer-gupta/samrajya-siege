@@ -122,7 +122,7 @@ func start_campaign(campaign_id: String) -> void:
 	if campaign_def.is_empty() and GameData.campaigns.size() > 0:
 		campaign_def = GameData.campaigns[0]
 	enemy_empire_id = str(campaign_def.get("empire_id", "rajput"))
-	_terrain.build_valley(enemy_empire_id)
+	_terrain.build_valley(enemy_empire_id, true)
 
 	_time_left = RAID_DURATION
 	_destroyed_count = 0

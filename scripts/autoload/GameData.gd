@@ -1,7 +1,8 @@
 extends Node
 
 ## Loads empires, buildings, units, heroes, and campaigns from res://data/*.json.
-## Also auto-detects drop-in 3D GLB/GLTF models placed in res://assets/models/!
+## Also caches KayKit CC0 3D GLTF/GLB models from res://assets/kaykit/ and supports
+## user drop-in overrides in res://assets/models/<id>.glb!
 
 var empires: Array = []
 var empires_by_id: Dictionary = {}
@@ -82,17 +83,26 @@ func get_empire_color(empire_id: String, key: String, fallback: Color = Color.WH
 	return fallback
 
 
-## Drop-in 3D GLB/GLTF loader! Place any rigged model in res://assets/models/<name>.glb
-## and it automatically replaces the built-in 3D mesh with ZERO code edits.
+func load_cached_scene(res_path: String) -> PackedScene:
+	if _model_cache.has(res_path):
+		return _model_cache[res_path] as PackedScene
+	if ResourceLoader.exists(res_path):
+		var res = load(res_path)
+		if res is PackedScene:
+			_model_cache[res_path] = res
+			return res
+	_model_cache[res_path] = null
+	return null
+
+
+func get_kaykit(rel_path: String) -> PackedScene:
+	return load_cached_scene("res://assets/kaykit/" + rel_path)
+
+
+## Custom user override loader: drop any GLB in res://assets/models/<id>.glb to override KayKit.
 func get_model_scene(model_key: String) -> PackedScene:
-	if _model_cache.has(model_key):
-		return _model_cache[model_key] as PackedScene
 	for ext in ["glb", "gltf"]:
-		var path: String = "res://assets/models/%s.%s" % [model_key, ext]
-		if ResourceLoader.exists(path):
-			var res = load(path)
-			if res is PackedScene:
-				_model_cache[model_key] = res
-				return res
-	_model_cache[model_key] = null
+		var sc: PackedScene = load_cached_scene("res://assets/models/%s.%s" % [model_key, ext])
+		if sc != null:
+			return sc
 	return null

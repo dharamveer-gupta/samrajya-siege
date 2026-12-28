@@ -76,74 +76,118 @@ func _make_button(text: String, bg: Color = Color("#3E2C1E"), border: Color = Co
 
 
 func _build_menu_ui() -> void:
+	# Unobstructed sunlit title overlay so the live orbiting 3D castle shines right at launch!
 	_menu_overlay = PanelContainer.new()
 	_menu_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_menu_overlay.add_theme_stylebox_override("panel", _make_panel_style(Color(0.06, 0.05, 0.03, 0.56), Color("#D4AF37"), 0, 0))
+	_menu_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_menu_overlay.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	add_child(_menu_overlay)
 
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_menu_overlay.add_child(scroll)
+	var root_vb: VBoxContainer = VBoxContainer.new()
+	root_vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_menu_overlay.add_child(root_vb)
 
-	var vb: VBoxContainer = VBoxContainer.new()
-	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vb.add_theme_constant_override("separation", 14)
-	scroll.add_child(vb)
+	var title_box: VBoxContainer = VBoxContainer.new()
+	title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_box.add_theme_constant_override("separation", 2)
+	root_vb.add_child(title_box)
 
 	var title: Label = Label.new()
 	title.text = "SAMRAJYA SIEGE"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 38)
+	title.add_theme_font_size_override("font_size", 42)
 	title.add_theme_color_override("font_color", Color("#FACC15"))
-	vb.add_child(title)
+	title.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
+	title.add_theme_constant_override("shadow_offset_y", 3)
+	title_box.add_child(title)
 
 	var sub: Label = Label.new()
-	sub.text = "Choose Your Empire — Bharat (Mahabharata to 1900s) & World Citadels"
+	sub.text = "3D Castle Siege • Bharat & World Empires"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 16)
-	sub.add_theme_color_override("font_color", Color("#FDE68A"))
-	vb.add_child(sub)
+	sub.add_theme_font_size_override("font_size", 15)
+	sub.add_theme_color_override("font_color", Color("#FEF3C7"))
+	sub.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
+	sub.add_theme_constant_override("shadow_offset_y", 2)
+	title_box.add_child(sub)
+
+	var spacer: Control = Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_vb.add_child(spacer)
+
+	var empire_drawer: PanelContainer = PanelContainer.new()
+	empire_drawer.visible = false
+	empire_drawer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	empire_drawer.custom_minimum_size = Vector2(960, 290)
+	empire_drawer.add_theme_stylebox_override("panel", _make_panel_style(Color(0.09, 0.06, 0.04, 0.92), Color("#D4AF37"), 12, 2))
+	root_vb.add_child(empire_drawer)
+
+	var dscroll: ScrollContainer = ScrollContainer.new()
+	empire_drawer.add_child(dscroll)
 
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 3
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	grid.add_theme_constant_override("h_separation", 14)
-	grid.add_theme_constant_override("v_separation", 12)
-	vb.add_child(grid)
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 10)
+	dscroll.add_child(grid)
 
 	for emp in GameData.empires:
 		var emp_id: String = str(emp["id"])
 		var card: PanelContainer = PanelContainer.new()
-		card.custom_minimum_size = Vector2(360, 152)
+		card.custom_minimum_size = Vector2(290, 120)
 		var accent: Color = GameData.get_empire_color(emp_id, "banner", Color("#D4AF37"))
 		card.add_theme_stylebox_override("panel", _make_panel_style(Color("#231911"), accent, 10, 2))
 		grid.add_child(card)
 
 		var cv: VBoxContainer = VBoxContainer.new()
-		cv.add_theme_constant_override("separation", 5)
+		cv.add_theme_constant_override("separation", 4)
 		card.add_child(cv)
 
 		var ename: Label = Label.new()
-		ename.text = "%s  [%s]" % [str(emp["name"]), str(emp["region"])]
-		ename.add_theme_font_size_override("font_size", 17)
+		ename.text = "%s [%s]" % [str(emp["name"]), str(emp["region"])]
+		ename.add_theme_font_size_override("font_size", 14)
 		ename.add_theme_color_override("font_color", Color("#FACC15"))
 		cv.add_child(ename)
 
-		var ep: Label = Label.new()
-		ep.text = "%s — %s" % [str(emp["epithet"]), str(emp["era"])]
-		ep.add_theme_font_size_override("font_size", 12)
-		ep.add_theme_color_override("font_color", Color("#E5C29F"))
-		cv.add_child(ep)
-
 		var bonus: Label = Label.new()
-		bonus.text = "Perk: %s" % str(emp["economy_bonus"])
-		bonus.add_theme_font_size_override("font_size", 12)
+		bonus.text = str(emp["economy_bonus"])
+		bonus.add_theme_font_size_override("font_size", 11)
 		bonus.add_theme_color_override("font_color", Color("#86EFAC"))
 		cv.add_child(bonus)
 
-		var play_b: Button = _make_button("Command %s" % str(emp["name"]), accent.darkened(0.45), accent, 0, 38)
-		play_b.pressed.connect(func(): emit_signal("play_empire_pressed", emp_id))
+		var play_b: Button = _make_button("Command", accent.darkened(0.45), accent, 0, 34)
+		play_b.pressed.connect(func():
+			empire_drawer.visible = false
+			emit_signal("play_empire_pressed", emp_id)
+		)
 		cv.add_child(play_b)
+
+	var cta_row: HBoxContainer = HBoxContainer.new()
+	cta_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	cta_row.add_theme_constant_override("separation", 16)
+	root_vb.add_child(cta_row)
+
+	var build_btn: Button = _make_button("PLAY MY CASTLE", Color("#166534"), Color("#FACC15"), 200, 50)
+	build_btn.add_theme_font_size_override("font_size", 16)
+	build_btn.pressed.connect(func(): emit_signal("play_empire_pressed", GameState.selected_empire_id))
+	cta_row.add_child(build_btn)
+
+	var raid_btn: Button = _make_button("SIEGE RAID", Color("#8C1D18"), Color("#FACC15"), 180, 50)
+	raid_btn.add_theme_font_size_override("font_size", 16)
+	raid_btn.pressed.connect(func(): emit_signal("open_campaigns_pressed"))
+	cta_row.add_child(raid_btn)
+
+	var emp_pick_btn: Button = _make_button("EMPIRES (14)", Color("#3E2C1E"), Color("#D4AF37"), 160, 50)
+	emp_pick_btn.add_theme_font_size_override("font_size", 15)
+	emp_pick_btn.pressed.connect(func(): empire_drawer.visible = not empire_drawer.visible)
+	cta_row.add_child(emp_pick_btn)
+
+	var pad_bot: Control = Control.new()
+	pad_bot.custom_minimum_size = Vector2(0, 18)
+	pad_bot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_vb.add_child(pad_bot)
 
 
 func _build_base_ui() -> void:

@@ -47,7 +47,7 @@ func _ready() -> void:
 
 
 func reload_from_state() -> void:
-	_terrain.build_valley(GameState.selected_empire_id)
+	_terrain.build_valley(GameState.selected_empire_id, false)
 	for b in _buildings:
 		if is_instance_valid(b):
 			b.queue_free()
@@ -59,7 +59,7 @@ func reload_from_state() -> void:
 		var b: Building3D = Building3D.new()
 		_buildings_root.add_child(b)
 		b.vfx_parent = self
-		b.setup(str(entry["id"]), int(entry["gx"]), int(entry["gy"]), GameState.selected_empire_id, int(entry.get("level", 1)), false)
+		b.setup(str(entry["id"]), int(entry["gx"]), int(entry["gy"]), GameState.selected_empire_id, int(entry.get("level", 1)), false, false)
 		_buildings.append(b)
 	_refresh_all_walls()
 
@@ -100,7 +100,7 @@ func upgrade_selected() -> void:
 		return
 	GameState.spend(cw, cs, cg)
 	selected_building.level += 1
-	selected_building.setup(selected_building.building_id, selected_building.gx, selected_building.gy, GameState.selected_empire_id, selected_building.level, false)
+	selected_building.setup(selected_building.building_id, selected_building.gx, selected_building.gy, GameState.selected_empire_id, selected_building.level, false, true)
 	for entry in GameState.base_buildings:
 		if int(entry["gx"]) == selected_building.gx and int(entry["gy"]) == selected_building.gy:
 			entry["level"] = selected_building.level
@@ -241,7 +241,7 @@ func _handle_tap(screen_pos: Vector2) -> void:
 		var b: Building3D = Building3D.new()
 		_buildings_root.add_child(b)
 		b.vfx_parent = self
-		b.setup(pending_build_id, gx, gy, GameState.selected_empire_id, 1, false)
+		b.setup(pending_build_id, gx, gy, GameState.selected_empire_id, 1, false, pending_build_id != "wall")
 		_buildings.append(b)
 		GameState.base_buildings.append({ "id": pending_build_id, "gx": gx, "gy": gy, "level": 1 })
 		_refresh_all_walls()

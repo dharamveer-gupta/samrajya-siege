@@ -62,43 +62,43 @@ func _ready() -> void:
 
 
 func _setup_lighting_and_sky() -> void:
-	# Golden afternoon medieval sky + subtle atmospheric horizon haze
+	# Golden sunlit Age of Empires: Castle Siege sky & warm atmospheric depth
 	var env: Environment = Environment.new()
 	var sky: Sky = Sky.new()
 	var smat: ProceduralSkyMaterial = ProceduralSkyMaterial.new()
-	smat.sky_top_color = Color("#4A90D9")
-	smat.sky_horizon_color = Color("#E8D9B5")
-	smat.ground_bottom_color = Color("#2A6F82")
-	smat.ground_horizon_color = Color("#C9D6C5")
+	smat.sky_top_color = Color("#3F86D8")
+	smat.sky_horizon_color = Color("#F2DFBA")
+	smat.ground_bottom_color = Color("#20637A")
+	smat.ground_horizon_color = Color("#C8DBCB")
 	sky.sky_material = smat
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#E6DFC8")
-	env.ambient_light_energy = 0.58
+	env.ambient_light_color = Color("#EFE6CE")
+	env.ambient_light_energy = 0.65
 	env.fog_enabled = true
-	env.fog_light_color = Color("#DCE4DA")
-	env.fog_density = 0.0042
+	env.fog_light_color = Color("#DCE6DD")
+	env.fog_density = 0.0036
 
 	var we: WorldEnvironment = WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 
-	# Warm directional sun casting real soft shadows across the castle courtyard!
+	# Warm crisp afternoon sunlight casting real soft shadows across castles & trees
 	var sun: DirectionalLight3D = DirectionalLight3D.new()
-	sun.light_color = Color("#FFF4D6")
-	sun.light_energy = 1.45
-	sun.rotation_degrees = Vector3(-48.0, -36.0, 0.0)
+	sun.light_color = Color("#FFF2CC")
+	sun.light_energy = 1.6
+	sun.rotation_degrees = Vector3(-44.0, -34.0, 0.0)
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 90.0
+	sun.directional_shadow_max_distance = 110.0
 	add_child(sun)
 
 
 func _process(delta: float) -> void:
 	if _orbit_menu and is_instance_valid(_camera):
-		_camera.rotate_step(delta * 8.0)
+		_camera.rotate_step(delta * 6.5)
 
 
 func _show_menu() -> void:
@@ -106,7 +106,7 @@ func _show_menu() -> void:
 	_orbit_menu = true
 	_base_world.visible = true
 	_raid_world.visible = false
-	_camera.reset_view(34.0, 45.0)
+	_camera.fly_to(Vector3.ZERO, 29.0, 42.0)
 	_hud.show_menu()
 
 
@@ -124,7 +124,7 @@ func _show_base() -> void:
 	_raid_world.visible = false
 	_base_world.visible = true
 	_base_world.reload_from_state()
-	_camera.reset_view(36.0, 45.0)
+	_camera.fly_to(Vector3.ZERO, 33.0, 40.0)
 	_hud.show_base()
 
 
@@ -135,6 +135,6 @@ func _start_raid(campaign_id: String) -> void:
 	_base_world.visible = false
 	_raid_world.visible = true
 	_raid_world.start_campaign(campaign_id)
-	_camera.reset_view(40.0, 45.0)
+	_camera.fly_to(Vector3.ZERO, 38.0, 40.0)
 	_hud.show_raid()
 	_hud.show_toast("Tap green border to deploy • Drag troops to draw glowing 3D rally arrow!")
