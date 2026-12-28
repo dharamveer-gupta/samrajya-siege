@@ -1,0 +1,298 @@
+{
+  "empires": [
+    {
+      "id": "gupta",
+      "name": "Gupta Empire",
+      "epithet": "The Golden Bird (Sone Ki Chidiya)",
+      "region": "Bharat",
+      "era": "Classical Golden Age (320-550 CE)",
+      "keep_name": "Swarna Rajwada",
+      "tagline": "Unmatched prosperity, gold-domed citadels, composite archers, and steel lancers.",
+      "economy_bonus": "+20% Gold & Food Production",
+      "colors": {
+        "ground_light": "#79A852",
+        "ground_dark": "#6B9847",
+        "wall": "#D9B97A",
+        "wall_shade": "#A68448",
+        "roof": "#E6AE25",
+        "accent": "#8C1D18",
+        "banner": "#F4C430"
+      },
+      "unique_unit_id": "gupta_lancer",
+      "hero_id": "hero_gupta"
+    },
+    {
+      "id": "maratha",
+      "name": "Maratha Empire",
+      "epithet": "Guardians of Sahyadri",
+      "region": "Bharat",
+      "era": "Early Modern (1674-1818 CE)",
+      "keep_name": "Sahyadri Gad",
+      "tagline": "Swift Mavala hill-fort raiders, Ganimi Kava flanking tactics, and highland cannons.",
+      "economy_bonus": "+15% Raid Loot",
+      "colors": {
+        "ground_light": "#74964B",
+        "ground_dark": "#62823D",
+        "wall": "#7A746E",
+        "wall_shade": "#524E4A",
+        "roof": "#E86A17",
+        "accent": "#D95204",
+        "banner": "#FF7722"
+      },
+      "unique_unit_id": "mavala",
+      "hero_id": "hero_maratha"
+    },
+    {
+      "id": "kuru_indraprastha",
+      "name": "Kuru / Indraprastha",
+      "epithet": "Mahabharata Epic Era",
+      "region": "Bharat",
+      "era": "Epic / Ancient Era",
+      "keep_name": "Mayasabha Palace",
+      "tagline": "Carved sandstone ramparts, swift Ratha war chariots, and Dhanurdhar longbow volleys.",
+      "economy_bonus": "+15% Ranged Attack Power",
+      "colors": {
+        "ground_light": "#84AC58",
+        "ground_dark": "#72984A",
+        "wall": "#D1C1A5",
+        "wall_shade": "#9C8D73",
+        "roof": "#C9932B",
+        "accent": "#7A2021",
+        "banner": "#E8A317"
+      },
+      "unique_unit_id": "ratha_chariot",
+      "hero_id": "hero_indraprastha"
+    },
+    {
+      "id": "maurya",
+      "name": "Maurya Empire",
+      "epithet": "Unifiers of Jambudvipa",
+      "region": "Bharat",
+      "era": "Classical (322-185 BCE)",
+      "keep_name": "Pataliputra Citadel",
+      "tagline": "Monumental stone pillars, disciplined spearmen, and heavy Gaja war elephants.",
+      "economy_bonus": "+15% Wall & Keep HP",
+      "colors": {
+        "ground_light": "#739E52",
+        "ground_dark": "#648C45",
+        "wall": "#B88C68",
+        "wall_shade": "#876142",
+        "roof": "#B8472A",
+        "accent": "#D4A017",
+        "banner": "#CC6611"
+      },
+      "unique_unit_id": "war_elephant",
+      "hero_id": "hero_maurya"
+    },
+    {
+      "id": "chola",
+      "name": "Chola Empire",
+      "epithet": "Masters of the Eastern Seas",
+      "region": "Bharat",
+      "era": "Medieval South (848-1279 CE)",
+      "keep_name": "Brihadeeswara Fort",
+      "tagline": "Towering granite gopuram keeps, fierce Velai guards, and armored siege beasts.",
+      "economy_bonus": "+15% Stone & Wood Output",
+      "colors": {
+        "ground_light": "#6B9C58",
+        "ground_dark": "#5A8749",
+        "wall": "#9A9185",
+        "wall_shade": "#6B645B",
+        "roof": "#C79642",
+        "accent": "#9E2A2B",
+        "banner": "#D4380D"
+      },
+      "unique_unit_id": "velai_guard",
+      "hero_id": "hero_chola"
+    },
+    {
+      "id": "rajput",
+      "name": "Rajput Kingdoms",
+      "epithet": "Lions of Mewar & Marwar",
+      "region": "Bharat",
+      "era": "Medieval (7th-19th C.)",
+      "keep_name": "Chittorgarh Keep",
+      "tagline": "Red-gold desert sandstone citadels, Khanda greatswords, and unbreakable morale.",
+      "economy_bonus": "+15% Melee Armor",
+      "colors": {
+        "ground_light": "#C8B078",
+        "ground_dark": "#B69C66",
+        "wall": "#C97D5D",
+        "wall_shade": "#94543B",
+        "roof": "#A63232",
+        "accent": "#F2C14E",
+        "banner": "#DC2F02"
+      },
+      "unique_unit_id": "khanda_warrior",
+      "hero_id": "hero_rajput"
+    },
+    {
+      "id": "vijayanagara",
+      "name": "Vijayanagara Empire",
+      "epithet": "City of Victory (Hampi)",
+      "region": "Bharat",
+      "era": "Medieval South (1336-1646 CE)",
+      "keep_name": "Hampi Citadel",
+      "tagline": "Massive terraced granite walls, royal elephant corps, and fortress-breaking blades.",
+      "economy_bonus": "+15% Siege Damage vs Buildings",
+      "colors": {
+        "ground_light": "#9CA65D",
+        "ground_dark": "#899350",
+        "wall": "#B0A28E",
+        "wall_shade": "#7F7261",
+        "roof": "#D97706",
+        "accent": "#991B1B",
+        "banner": "#F59E0B"
+      },
+      "unique_unit_id": "twin_blade",
+      "hero_id": "hero_vijayanagara"
+    },
+    {
+      "id": "ahom",
+      "name": "Ahom Kingdom",
+      "epithet": "Unconquered East",
+      "region": "Bharat",
+      "era": "Medieval-Early Modern (1228-1826 CE)",
+      "keep_name": "Rangpur Fortress",
+      "tagline": "Riverine earthen ramparts, swift jungle skirmishers, and deadly ambush tactics.",
+      "economy_bonus": "+15% Troop Movement Speed",
+      "colors": {
+        "ground_light": "#56965E",
+        "ground_dark": "#47804F",
+        "wall": "#B07C5A",
+        "wall_shade": "#7E563D",
+        "roof": "#1E3A8A",
+        "accent": "#FACC15",
+        "banner": "#2563EB"
+      },
+      "unique_unit_id": "ahom_skirmisher",
+      "hero_id": "hero_ahom"
+    },
+    {
+      "id": "mysore",
+      "name": "Kingdom of Mysore",
+      "epithet": "Pioneers of Iron Rockets",
+      "region": "Bharat",
+      "era": "18th-19th Century",
+      "keep_name": "Srirangapatna Fort",
+      "tagline": "Angled star-bastions armed with long-range Mysorean iron-cased rocket artillery.",
+      "economy_bonus": "+20% Artillery Splash Damage",
+      "colors": {
+        "ground_light": "#7D9C56",
+        "ground_dark": "#6B8747",
+        "wall": "#A89C8A",
+        "wall_shade": "#756B5C",
+        "roof": "#B91C1C",
+        "accent": "#F59E0B",
+        "banner": "#EF4444"
+      },
+      "unique_unit_id": "mysore_rocketeer",
+      "hero_id": "hero_mysore"
+    },
+    {
+      "id": "sikh",
+      "name": "Sikh Empire",
+      "epithet": "Khalsa Sovereign",
+      "region": "Bharat",
+      "era": "19th Century (1799-1849 CE)",
+      "keep_name": "Lahore Citadel",
+      "tagline": "Formidable brick-and-marble forts, fearless Nihang shock cavalry, and modern artillery.",
+      "economy_bonus": "+15% Cavalry & Hero HP",
+      "colors": {
+        "ground_light": "#84A55A",
+        "ground_dark": "#72914C",
+        "wall": "#D6B08C",
+        "wall_shade": "#9E7A59",
+        "roof": "#1E3A8A",
+        "accent": "#F59E0B",
+        "banner": "#EAB308"
+      },
+      "unique_unit_id": "nihang_lancer",
+      "hero_id": "hero_sikh"
+    },
+    {
+      "id": "byzantine",
+      "name": "Byzantine Empire",
+      "epithet": "Heirs of Constantinople",
+      "region": "World",
+      "era": "Medieval (330-1453 CE)",
+      "keep_name": "Imperial Acropolis",
+      "tagline": "Layered marble bastions, Greek Fire defense towers, and heavy Cataphract cavalry.",
+      "economy_bonus": "+15% Defense Tower Damage",
+      "colors": {
+        "ground_light": "#7FA060",
+        "ground_dark": "#6E8E52",
+        "wall": "#C7C2B8",
+        "wall_shade": "#918B82",
+        "roof": "#6E2E7A",
+        "accent": "#D4AF37",
+        "banner": "#8E24AA"
+      },
+      "unique_unit_id": "cataphract",
+      "hero_id": "hero_byzantine"
+    },
+    {
+      "id": "roman",
+      "name": "Roman Empire",
+      "epithet": "SPQR Imperial Legions",
+      "region": "World",
+      "era": "Classical (27 BCE-476 CE)",
+      "keep_name": "Imperial Castrum",
+      "tagline": "Disciplined Legionnaire shield walls, marble aqueduct keeps, and heavy ballistas.",
+      "economy_bonus": "+15% Infantry HP",
+      "colors": {
+        "ground_light": "#88A85A",
+        "ground_dark": "#74924A",
+        "wall": "#DDD5C7",
+        "wall_shade": "#A39B8D",
+        "roof": "#991B1B",
+        "accent": "#D97706",
+        "banner": "#DC2626"
+      },
+      "unique_unit_id": "legionnaire",
+      "hero_id": "hero_roman"
+    },
+    {
+      "id": "japanese",
+      "name": "Japanese Shogunate",
+      "epithet": "Land of the Rising Sun",
+      "region": "World",
+      "era": "Sengoku-Edo (1185-1868 CE)",
+      "keep_name": "Himeji Pagoda",
+      "tagline": "Tiered white-plaster pagoda keeps, swift Samurai shock blades, and lethal precision.",
+      "economy_bonus": "+15% Melee Attack Speed",
+      "colors": {
+        "ground_light": "#6FA068",
+        "ground_dark": "#5F8D59",
+        "wall": "#E5E7EB",
+        "wall_shade": "#9CA3AF",
+        "roof": "#334155",
+        "accent": "#DC2626",
+        "banner": "#B91C1C"
+      },
+      "unique_unit_id": "samurai",
+      "hero_id": "hero_japanese"
+    },
+    {
+      "id": "persian",
+      "name": "Persian Empire",
+      "epithet": "Citadel of Kings",
+      "region": "World",
+      "era": "Ancient-Medieval",
+      "keep_name": "Persepolis Keep",
+      "tagline": "Turquoise-tiled domes, golden-trimmed battlements, and fearless Immortal guards.",
+      "economy_bonus": "+15% Gold Production",
+      "colors": {
+        "ground_light": "#C6AE7A",
+        "ground_dark": "#B39B68",
+        "wall": "#D4C09B",
+        "wall_shade": "#9C8966",
+        "roof": "#0E7490",
+        "accent": "#EAB308",
+        "banner": "#0891B2"
+      },
+      "unique_unit_id": "immortal_guard",
+      "hero_id": "hero_persian"
+    }
+  ]
+}

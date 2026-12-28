@@ -1,0 +1,190 @@
+{
+  "campaigns": [
+    {
+      "id": "camp_rajput_outpost",
+      "name": "1. Rajput Sandstone Outpost",
+      "empire_id": "rajput",
+      "difficulty": "Easy",
+      "loot": { "food": 120, "wood": 120, "stone": 140, "gold": 180 },
+      "buildings": [
+        { "id": "keep", "gx": 9, "gy": 9 },
+        { "id": "archer_tower", "gx": 7, "gy": 8 },
+        { "id": "archer_tower", "gx": 12, "gy": 11 },
+        { "id": "farm", "gx": 5, "gy": 11 },
+        { "id": "gold_mint", "gx": 13, "gy": 6 },
+        { "id": "wall", "gx": 7, "gy": 7 }, { "id": "wall", "gx": 8, "gy": 7 }, { "id": "wall", "gx": 9, "gy": 7 },
+        { "id": "wall", "gx": 10, "gy": 7 }, { "id": "wall", "gx": 11, "gy": 7 }, { "id": "wall", "gx": 12, "gy": 7 },
+        { "id": "wall", "gx": 7, "gy": 12 }, { "id": "wall", "gx": 8, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 }, { "id": "wall", "gx": 12, "gy": 12 },
+        { "id": "wall", "gx": 7, "gy": 9 }, { "id": "wall", "gx": 7, "gy": 10 }, { "id": "wall", "gx": 7, "gy": 11 },
+        { "id": "wall", "gx": 12, "gy": 8 }, { "id": "wall", "gx": 12, "gy": 9 }, { "id": "wall", "gx": 12, "gy": 10 }
+      ]
+    },
+    {
+      "id": "camp_gupta_golden",
+      "name": "2. Gupta Golden Citadel",
+      "empire_id": "gupta",
+      "difficulty": "Medium",
+      "loot": { "food": 180, "wood": 160, "stone": 180, "gold": 320 },
+      "buildings": [
+        { "id": "keep", "gx": 9, "gy": 9 },
+        { "id": "gold_mint", "gx": 6, "gy": 9 },
+        { "id": "gold_mint", "gx": 12, "gy": 9 },
+        { "id": "archer_tower", "gx": 8, "gy": 6 },
+        { "id": "archer_tower", "gx": 11, "gy": 6 },
+        { "id": "fire_tower", "gx": 9, "gy": 12 },
+        { "id": "cannon_tower", "gx": 9, "gy": 4 },
+        { "id": "wall", "gx": 7, "gy": 7 }, { "id": "wall", "gx": 8, "gy": 7 }, { "id": "wall", "gx": 9, "gy": 7 }, { "id": "wall", "gx": 10, "gy": 7 }, { "id": "wall", "gx": 11, "gy": 7 }, { "id": "wall", "gx": 12, "gy": 7 },
+        { "id": "wall", "gx": 7, "gy": 11 }, { "id": "wall", "gx": 8, "gy": 11 }, { "id": "wall", "gx": 9, "gy": 11 }, { "id": "wall", "gx": 10, "gy": 11 }, { "id": "wall", "gx": 11, "gy": 11 }, { "id": "wall", "gx": 12, "gy": 11 },
+        { "id": "wall", "gx": 8, "gy": 8 }, { "id": "wall", "gx": 8, "gy": 10 },
+        { "id": "wall", "gx": 11, "gy": 8 }, { "id": "wall", "gx": 11, "gy": 10 }
+      ]
+    },
+    {
+      "id": "camp_maratha_gad",
+      "name": "3. Sahyadri Hill Fort",
+      "empire_id": "maratha",
+      "difficulty": "Medium",
+      "loot": { "food": 200, "wood": 220, "stone": 240, "gold": 280 },
+      "buildings": [
+        { "id": "keep", "gx": 9, "gy": 9 },
+        { "id": "cannon_tower", "gx": 5, "gy": 5 },
+        { "id": "cannon_tower", "gx": 12, "gy": 12 },
+        { "id": "archer_tower", "gx": 12, "gy": 6 },
+        { "id": "archer_tower", "gx": 6, "gy": 12 },
+        { "id": "lumber_mill", "gx": 4, "gy": 9 },
+        { "id": "quarry", "gx": 14, "gy": 9 },
+        { "id": "wall", "gx": 7, "gy": 7 }, { "id": "wall", "gx": 8, "gy": 7 }, { "id": "wall", "gx": 9, "gy": 7 }, { "id": "wall", "gx": 10, "gy": 7 }, { "id": "wall", "gx": 11, "gy": 7 },
+        { "id": "wall", "gx": 7, "gy": 12 }, { "id": "wall", "gx": 8, "gy": 12 }, { "id": "wall", "gx": 9, "gy": 12 }, { "id": "wall", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 },
+        { "id": "wall", "gx": 7, "gy": 8 }, { "id": "wall", "gx": 7, "gy": 9 }, { "id": "wall", "gx": 7, "gy": 10 }, { "id": "wall", "gx": 7, "gy": 11 },
+        { "id": "wall", "gx": 11, "gy": 8 }, { "id": "wall", "gx": 11, "gy": 9 }, { "id": "wall", "gx": 11, "gy": 10 }, { "id": "wall", "gx": 11, "gy": 11 }
+      ]
+    },
+    {
+      "id": "camp_kuru_fort",
+      "name": "4. Hastinapura Bastion",
+      "empire_id": "kuru_indraprastha",
+      "difficulty": "Hard",
+      "loot": { "food": 260, "wood": 260, "stone": 280, "gold": 360 },
+      "buildings": [
+        { "id": "keep", "gx": 9, "gy": 9 },
+        { "id": "archer_tower", "gx": 8, "gy": 5 },
+        { "id": "archer_tower", "gx": 11, "gy": 5 },
+        { "id": "archer_tower", "gx": 8, "gy": 13 },
+        { "id": "archer_tower", "gx": 11, "gy": 13 },
+        { "id": "fire_tower", "gx": 6, "gy": 9 },
+        { "id": "fire_tower", "gx": 13, "gy": 9 },
+        { "id": "gold_mint", "gx": 14, "gy": 4 },
+        { "id": "farm", "gx": 4, "gy": 14 },
+        { "id": "wall", "gx": 6, "gy": 6 }, { "id": "wall", "gx": 7, "gy": 6 }, { "id": "wall", "gx": 8, "gy": 6 }, { "id": "wall", "gx": 9, "gy": 6 }, { "id": "wall", "gx": 10, "gy": 6 }, { "id": "wall", "gx": 11, "gy": 6 }, { "id": "wall", "gx": 12, "gy": 6 }, { "id": "wall", "gx": 13, "gy": 6 },
+        { "id": "wall", "gx": 6, "gy": 12 }, { "id": "wall", "gx": 7, "gy": 12 }, { "id": "wall", "gx": 8, "gy": 12 }, { "id": "wall", "gx": 9, "gy": 12 }, { "id": "wall", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 }, { "id": "wall", "gx": 12, "gy": 12 }, { "id": "wall", "gx": 13, "gy": 12 }
+      ]
+    },
+    {
+      "id": "camp_byzantine_wall",
+      "name": "5. Byzantine Fire Wall",
+      "empire_id": "byzantine",
+      "difficulty": "Hard",
+      "loot": { "food": 300, "wood": 300, "stone": 320, "gold": 480 },
+      "buildings": [
+        { "id": "keep", "gx": 9, "gy": 9 },
+        { "id": "fire_tower", "gx": 7, "gy": 7 },
+        { "id": "fire_tower", "gx": 12, "gy": 7 },
+        { "id": "fire_tower", "gx": 7, "gy": 12 },
+        { "id": "fire_tower", "gx": 12, "gy": 12 },
+        { "id": "cannon_tower", "gx": 9, "gy": 4 },
+        { "id": "cannon_tower", "gx": 9, "gy": 13 },
+        { "id": "gold_mint", "gx": 4, "gy": 9 },
+        { "id": "gold_mint", "gx": 14, "gy": 9 },
+        { "id": "wall", "gx": 6, "gy": 8 }, { "id": "wall", "gx": 6, "gy": 9 }, { "id": "wall", "gx": 6, "gy": 10 }, { "id": "wall", "gx": 6, "gy": 11 },
+        { "id": "wall", "gx": 13, "gy": 8 }, { "id": "wall", "gx": 13, "gy": 9 }, { "id": "wall", "gx": 13, "gy": 10 }, { "id": "wall", "gx": 13, "gy": 11 },
+        { "id": "wall", "gx": 8, "gy": 6 }, { "id": "wall", "gx": 9, "gy": 6 }, { "id": "wall", "gx": 10, "gy": 6 }, { "id": "wall", "gx": 11, "gy": 6 },
+        { "id": "wall", "gx": 8, "gy": 12 }, { "id": "wall", "gx": 9, "gy": 12 }, { "id": "wall", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 }
+      ]
+    },
+    {
+      "id": "camp_vijayanagara",
+      "name": "6. Hampi Granite Citadel",
+      "empire_id": "vijayanagara",
+      "difficulty": "Hard",
+      "loot": { "food": 280, "wood": 280, "stone": 380, "gold": 420 },
+      "buildings": [
+        { "id": "keep", "gx": 9, "gy": 9 },
+        { "id": "quarry", "gx": 5, "gy": 8 },
+        { "id": "gold_mint", "gx": 13, "gy": 10 },
+        { "id": "cannon_tower", "gx": 9, "gy": 5 },
+        { "id": "archer_tower", "gx": 7, "gy": 6 },
+        { "id": "archer_tower", "gx": 12, "gy": 6 },
+        { "id": "fire_tower", "gx": 9, "gy": 13 },
+        { "id": "wall", "gx": 8, "gy": 7 }, { "id": "wall", "gx": 9, "gy": 7 }, { "id": "wall", "gx": 10, "gy": 7 }, { "id": "wall", "gx": 11, "gy": 7 },
+        { "id": "wall", "gx": 8, "gy": 12 }, { "id": "wall", "gx": 9, "gy": 12 }, { "id": "wall", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 },
+        { "id": "wall", "gx": 7, "gy": 8 }, { "id": "wall", "gx": 7, "gy": 9 }, { "id": "wall", "gx": 7, "gy": 10 }, { "id": "wall", "gx": 7, "gy": 11 },
+        { "id": "wall", "gx": 12, "gy": 8 }, { "id": "wall", "gx": 12, "gy": 9 }, { "id": "wall", "gx": 12, "gy": 10 }, { "id": "wall", "gx": 12, "gy": 11 }
+      ]
+    },
+    {
+      "id": "camp_mysore_rockets",
+      "name": "7. Srirangapatna Bastion",
+      "empire_id": "mysore",
+      "difficulty": "Hard",
+      "loot": { "food": 260, "wood": 300, "stone": 300, "gold": 460 },
+      "buildings": [
+        { "id": "keep", "gx": 9, "gy": 9 },
+        { "id": "cannon_tower", "gx": 6, "gy": 6 },
+        { "id": "cannon_tower", "gx": 12, "gy": 6 },
+        { "id": "cannon_tower", "gx": 6, "gy": 12 },
+        { "id": "cannon_tower", "gx": 12, "gy": 12 },
+        { "id": "fire_tower", "gx": 9, "gy": 5 },
+        { "id": "fire_tower", "gx": 9, "gy": 14 },
+        { "id": "gold_mint", "gx": 14, "gy": 9 },
+        { "id": "wall", "gx": 8, "gy": 8 }, { "id": "wall", "gx": 9, "gy": 8 }, { "id": "wall", "gx": 10, "gy": 8 }, { "id": "wall", "gx": 11, "gy": 8 },
+        { "id": "wall", "gx": 8, "gy": 11 }, { "id": "wall", "gx": 9, "gy": 11 }, { "id": "wall", "gx": 10, "gy": 11 }, { "id": "wall", "gx": 11, "gy": 11 }
+      ]
+    },
+    {
+      "id": "camp_roman_castrum",
+      "name": "8. Roman Imperial Castrum",
+      "empire_id": "roman",
+      "difficulty": "Master",
+      "loot": { "food": 320, "wood": 320, "stone": 360, "gold": 520 },
+      "buildings": [
+        { "id": "keep", "gx": 9, "gy": 9 },
+        { "id": "archer_tower", "gx": 6, "gy": 6 },
+        { "id": "archer_tower", "gx": 13, "gy": 6 },
+        { "id": "archer_tower", "gx": 6, "gy": 13 },
+        { "id": "archer_tower", "gx": 13, "gy": 13 },
+        { "id": "cannon_tower", "gx": 9, "gy": 4 },
+        { "id": "cannon_tower", "gx": 9, "gy": 14 },
+        { "id": "fire_tower", "gx": 5, "gy": 9 },
+        { "id": "fire_tower", "gx": 14, "gy": 9 },
+        { "id": "wall", "gx": 7, "gy": 7 }, { "id": "wall", "gx": 8, "gy": 7 }, { "id": "wall", "gx": 9, "gy": 7 }, { "id": "wall", "gx": 10, "gy": 7 }, { "id": "wall", "gx": 11, "gy": 7 }, { "id": "wall", "gx": 12, "gy": 7 },
+        { "id": "wall", "gx": 7, "gy": 12 }, { "id": "wall", "gx": 8, "gy": 12 }, { "id": "wall", "gx": 9, "gy": 12 }, { "id": "wall", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 }, { "id": "wall", "gx": 12, "gy": 12 },
+        { "id": "wall", "gx": 7, "gy": 8 }, { "id": "wall", "gx": 7, "gy": 9 }, { "id": "wall", "gx": 7, "gy": 10 }, { "id": "wall", "gx": 7, "gy": 11 },
+        { "id": "wall", "gx": 12, "gy": 8 }, { "id": "wall", "gx": 12, "gy": 9 }, { "id": "wall", "gx": 12, "gy": 10 }, { "id": "wall", "gx": 12, "gy": 11 }
+      ]
+    },
+    {
+      "id": "camp_himeji_pagoda",
+      "name": "9. Himeji Shogun Pagoda",
+      "empire_id": "japanese",
+      "difficulty": "Master",
+      "loot": { "food": 360, "wood": 360, "stone": 380, "gold": 600 },
+      "buildings": [
+        { "id": "keep", "gx": 9, "gy": 9 },
+        { "id": "fire_tower", "gx": 7, "gy": 7 },
+        { "id": "fire_tower", "gx": 12, "gy": 7 },
+        { "id": "fire_tower", "gx": 7, "gy": 12 },
+        { "id": "fire_tower", "gx": 12, "gy": 12 },
+        { "id": "archer_tower", "gx": 9, "gy": 5 },
+        { "id": "archer_tower", "gx": 10, "gy": 5 },
+        { "id": "archer_tower", "gx": 9, "gy": 14 },
+        { "id": "archer_tower", "gx": 10, "gy": 14 },
+        { "id": "gold_mint", "gx": 4, "gy": 9 },
+        { "id": "gold_mint", "gx": 14, "gy": 9 },
+        { "id": "wall", "gx": 8, "gy": 7 }, { "id": "wall", "gx": 9, "gy": 7 }, { "id": "wall", "gx": 10, "gy": 7 }, { "id": "wall", "gx": 11, "gy": 7 },
+        { "id": "wall", "gx": 8, "gy": 12 }, { "id": "wall", "gx": 9, "gy": 12 }, { "id": "wall", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 },
+        { "id": "wall", "gx": 7, "gy": 8 }, { "id": "wall", "gx": 7, "gy": 9 }, { "id": "wall", "gx": 7, "gy": 10 }, { "id": "wall", "gx": 7, "gy": 11 },
+        { "id": "wall", "gx": 12, "gy": 8 }, { "id": "wall", "gx": 12, "gy": 9 }, { "id": "wall", "gx": 12, "gy": 10 }, { "id": "wall", "gx": 12, "gy": 11 }
+      ]
+    }
+  ]
+}

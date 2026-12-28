@@ -1,0 +1,7 @@
+.godot/
+build/
+*.apk
+*.aab
+*.import
+.DS_Store
+Thumbs.db
