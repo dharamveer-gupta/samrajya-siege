@@ -1,7 +1,9 @@
 extends Node3D
 
-## Root 3D coordinator setting up golden directional sunlight, soft shadows, sky/horizon haze,
-## orbiting menu showcase, and transitions between Menu / Castle Base / Raid Battle.
+## Root 3D coordinator tuned for smooth 60 FPS Android mobile rendering:
+## - Single-split SHADOW_ORTHOGONAL sun shadows (2x faster than 2-split!)
+## - Zero heavy full-screen mip-blur glow/adjustment post-process passes
+## - Seamless transitions between Menu / Castle Base / Admin Stronghold Editor / Raid Quest
 
 var _camera: SiegeCamera3D
 var _base_world: BaseWorld3D
@@ -32,7 +34,7 @@ func _ready() -> void:
 	_hud.name = "HUD"
 	add_child(_hud)
 
-	# Wire Base signals
+	# Wire Base / Editor signals
 	_base_world.selection_changed.connect(_hud.update_selected_building)
 	_base_world.build_mode_changed.connect(_hud.update_build_mode_bar)
 	_base_world.toast_message.connect(_hud.show_toast)
@@ -52,6 +54,15 @@ func _ready() -> void:
 	_hud.remove_pressed.connect(_base_world.remove_selected)
 	_hud.collect_all_pressed.connect(_base_world.collect_all_resources)
 	_hud.open_campaigns_pressed.connect(_hud.show_campaign_modal)
+	_hud.open_editor_pressed.connect(_open_editor)
+	_hud.editor_empire_changed.connect(func(eid): _base_world.set_editor_empire(eid))
+	_hud.editor_save_pressed.connect(func(nm): _base_world.save_editor_stronghold(nm); _hud.refresh_campaign_list())
+	_hud.editor_test_raid_pressed.connect(func(nm):
+		var cid: String = _base_world.save_editor_stronghold(nm)
+		_hud.refresh_campaign_list()
+		_start_raid(cid)
+	)
+	_hud.editor_reset_pressed.connect(_base_world.reset_editor_layout)
 	_hud.switch_empire_pressed.connect(_show_menu)
 	_hud.start_campaign_pressed.connect(_start_raid)
 	_hud.deploy_unit_pressed.connect(_raid_world.select_deploy_unit)
@@ -67,7 +78,7 @@ func _ready() -> void:
 
 
 func _setup_lighting_and_sky() -> void:
-	# Unified sunlit golden-hour atmosphere with film color grading & subtle bloom
+	# Clean sunlit golden-hour look tuned specifically for Godot 4.3 Mobile Vulkan (NO heavy glow blur!)
 	var env: Environment = Environment.new()
 	var sky: Sky = Sky.new()
 	var smat: ProceduralSkyMaterial = ProceduralSkyMaterial.new()
@@ -80,32 +91,26 @@ func _setup_lighting_and_sky() -> void:
 	env.sky = sky
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#C9D9F0")
-	env.ambient_light_energy = 0.56
+	env.ambient_light_color = Color("#D0DCF0")
+	env.ambient_light_energy = 0.62
 	env.fog_enabled = true
 	env.fog_light_color = Color("#E4E2D0")
-	env.fog_density = 0.0040
-	env.glow_enabled = true
-	env.glow_intensity = 0.30
-	env.glow_bloom = 0.06
-	env.glow_hdr_threshold = 1.25
-	env.adjustment_enabled = true
-	env.adjustment_brightness = 1.03
-	env.adjustment_contrast = 1.08
-	env.adjustment_saturation = 1.12
+	env.fog_density = 0.0038
+	env.glow_enabled = false
+	env.adjustment_enabled = false
 
 	var we: WorldEnvironment = WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 
-	# Warm golden afternoon sun with crisp 1024px mobile-optimized soft shadows
+	# Single-split orthogonal shadow map = 2x faster mobile shadow pass!
 	var sun: DirectionalLight3D = DirectionalLight3D.new()
-	sun.light_color = Color("#FFECC0")
-	sun.light_energy = 1.72
-	sun.rotation_degrees = Vector3(-39.0, -32.0, 0.0)
+	sun.light_color = Color("#FFEBBA")
+	sun.light_energy = 1.78
+	sun.rotation_degrees = Vector3(-40.0, -32.0, 0.0)
 	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 92.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 68.0
 	add_child(sun)
 
 
@@ -141,6 +146,16 @@ func _show_base() -> void:
 	_hud.show_base()
 
 
+func _open_editor() -> void:
+	GameState.mode = "EDITOR"
+	_orbit_menu = false
+	_raid_world.visible = false
+	_base_world.visible = true
+	_base_world.start_editor("mughal")
+	_camera.fly_to(Vector3.ZERO, 35.0, 42.0)
+	_hud.show_editor(_base_world.editor_empire_id, _base_world.editor_name)
+
+
 func _start_raid(campaign_id: String) -> void:
 	GameState.mode = "RAID"
 	_orbit_menu = false
@@ -150,4 +165,6 @@ func _start_raid(campaign_id: String) -> void:
 	_raid_world.start_campaign(campaign_id)
 	_camera.fly_to(Vector3.ZERO, 38.0, 40.0)
 	_hud.show_raid()
-	_hud.show_toast("Tap border to deploy • Drag troops onto buildings to target-lock!")
+	var cdef: Dictionary = GameData.get_campaign(campaign_id)
+	var brief: String = str(cdef.get("briefing", "Tap border to deploy • Drag troops onto buildings to target-lock!"))
+	_hud.show_toast(brief)

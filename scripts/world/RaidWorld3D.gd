@@ -38,6 +38,7 @@ var _buildings: Array = []
 var _live_buildings: Array = []
 var _attackers: Array = []
 var _defenders: Array = []
+var _pending_spawns: Array = []
 var _initial_building_count: int = 0
 var _destroyed_count: int = 0
 var _keep_destroyed: bool = false
@@ -283,11 +284,14 @@ func _find_open_spawn_near(center: Vector2, spread: float) -> Vector2:
 
 
 func _spawn_defender(grid_p: Vector2) -> void:
+	var def_uid: String = str(campaign_def.get("defender_unit_id", "swordsman"))
+	if def_uid == "" or GameData.get_unit(def_uid).is_empty():
+		def_uid = "swordsman"
 	var u: Unit3D = Unit3D.new()
 	_entities.add_child(u)
 	u.vfx_parent = _fx_layer
 	u.nav_grid = _nav_grid
-	u.setup("swordsman", grid_p, enemy_empire_id, "defender")
+	u.setup(def_uid, grid_p, enemy_empire_id, "defender")
 	u.building_provider = Callable(self, "_get_live_buildings")
 	u.unit_provider = Callable(self, "_get_live_defenders")
 	u.enemy_unit_provider = Callable(self, "_get_live_attackers")
@@ -317,6 +321,7 @@ func _clear_world() -> void:
 			b.queue_free()
 	_buildings.clear()
 	_live_buildings.clear()
+	_pending_spawns.clear()
 	for u in _attackers:
 		if is_instance_valid(u):
 			u.queue_free()
@@ -470,6 +475,9 @@ func _process(delta: float) -> void:
 	if not visible or GameState.mode != "RAID":
 		return
 	_nav_grid.reset_frame_budget(2)
+	if not _pending_spawns.is_empty():
+		var job: Dictionary = _pending_spawns.pop_front()
+		_instantiate_attacker(str(job["uid"]), job["pos"] as Vector2)
 	if _rally_visual_timer > 0.0 and not _drawing_rally:
 		_rally_visual_timer = maxf(0.0, _rally_visual_timer - delta)
 		if _rally_visual_timer <= 0.0:
@@ -490,7 +498,7 @@ func _process(delta: float) -> void:
 	if not _battle_active:
 		return
 	_time_left = maxf(0.0, _time_left - delta)
-	if _time_left <= 0.0 or (_get_live_attackers().is_empty() and _total_deploys_left() == 0):
+	if _time_left <= 0.0 or (_attackers.is_empty() and _pending_spawns.is_empty() and _total_deploys_left() == 0):
 		_finish_raid()
 		return
 	var cur_sec: int = int(ceilf(_time_left))
@@ -668,21 +676,10 @@ func _try_deploy_at(world_pos: Vector3) -> void:
 	for i in range(sq):
 		var off: Vector2 = Vector2(randf_range(-0.38, 0.38), randf_range(-0.38, 0.38)) if sq > 1 else Vector2.ZERO
 		var sp: Vector2 = Vector2(clampf(g.x + off.x, 0.3, float(TerrainBuilder3D.GRID_SIZE) - 0.3), clampf(g.y + off.y, 0.3, float(TerrainBuilder3D.GRID_SIZE) - 0.3))
-		var u: Unit3D = Unit3D.new()
-		_entities.add_child(u)
-		u.vfx_parent = _fx_layer
-		u.nav_grid = _nav_grid
-		u.setup(selected_deploy_id, sp, GameState.selected_empire_id, "attacker")
-		u.building_provider = Callable(self, "_get_live_buildings")
-		u.unit_provider = Callable(self, "_get_live_attackers")
-		u.enemy_unit_provider = Callable(self, "_get_live_defenders")
-		u.projectile_spawner = Callable(self, "_spawn_projectile")
-		if is_instance_valid(_camera):
-			u.on_shake = Callable(_camera, "add_shake")
-		u.died.connect(_on_attacker_died)
-		_attackers.append(u)
-		if u.is_hero:
-			deployed_hero = u
+		if i == 0 and _pending_spawns.is_empty():
+			_instantiate_attacker(selected_deploy_id, sp)
+		else:
+			_pending_spawns.append({ "uid": selected_deploy_id, "pos": sp })
 
 	if int(remaining_deploys[selected_deploy_id]) <= 0:
 		selected_deploy_id = ""
@@ -692,3 +689,21 @@ func _try_deploy_at(world_pos: Vector3) -> void:
 				break
 	_deploy_overlay.visible = (_battle_active and selected_deploy_id != "")
 	_emit_hud()
+
+
+func _instantiate_attacker(uid: String, sp: Vector2) -> void:
+	var u: Unit3D = Unit3D.new()
+	_entities.add_child(u)
+	u.vfx_parent = _fx_layer
+	u.nav_grid = _nav_grid
+	u.setup(uid, sp, GameState.selected_empire_id, "attacker")
+	u.building_provider = Callable(self, "_get_live_buildings")
+	u.unit_provider = Callable(self, "_get_live_attackers")
+	u.enemy_unit_provider = Callable(self, "_get_live_defenders")
+	u.projectile_spawner = Callable(self, "_spawn_projectile")
+	if is_instance_valid(_camera):
+		u.on_shake = Callable(_camera, "add_shake")
+	u.died.connect(_on_attacker_died)
+	_attackers.append(u)
+	if u.is_hero:
+		deployed_hero = u

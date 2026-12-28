@@ -15,6 +15,11 @@ signal upgrade_pressed
 signal remove_pressed
 signal collect_all_pressed
 signal open_campaigns_pressed
+signal open_editor_pressed
+signal editor_empire_changed(empire_id: String)
+signal editor_save_pressed(fort_name: String)
+signal editor_test_raid_pressed(fort_name: String)
+signal editor_reset_pressed
 signal switch_empire_pressed
 signal start_campaign_pressed(campaign_id: String)
 signal deploy_unit_pressed(unit_id: String)
@@ -27,8 +32,17 @@ signal mute_toggled(muted: bool)
 
 var _menu_overlay: PanelContainer
 var _base_root: Control
+var _base_crest: PanelContainer
+var _base_top_right: HBoxContainer
+var _base_battle_btn: Button
+var _editor_bar: PanelContainer
+var _editor_name_edit: LineEdit
+var _editor_emp_btn: Button
+var _editor_emp_ids: Array = ["mughal", "british", "rajput", "gupta", "maratha", "byzantine", "roman", "japanese"]
+var _editor_emp_idx: int = 0
 var _raid_root: Control
 var _campaign_modal: PanelContainer
+var _campaign_list_vb: VBoxContainer
 var _result_modal: PanelContainer
 
 var _crest_swatch: ColorRect
@@ -214,20 +228,25 @@ func _build_menu_ui() -> void:
 	cta_row.add_theme_constant_override("separation", 16)
 	root_vb.add_child(cta_row)
 
-	var build_btn: Button = _make_button("PLAY CASTLE", Color("#166534"), Color("#FACC15"), 200, 52, 12)
-	build_btn.add_theme_font_size_override("font_size", 16)
+	var build_btn: Button = _make_button("PLAY CASTLE", Color("#166534"), Color("#FACC15"), 186, 52, 12)
+	build_btn.add_theme_font_size_override("font_size", 15)
 	build_btn.pressed.connect(func(): emit_signal("play_empire_pressed", GameState.selected_empire_id))
 	cta_row.add_child(build_btn)
 
-	var raid_btn: Button = _make_button("SIEGE RAID", Color("#991B1B"), Color("#FACC15"), 186, 52, 12)
-	raid_btn.add_theme_font_size_override("font_size", 16)
+	var raid_btn: Button = _make_button("QUESTS & RAID", Color("#991B1B"), Color("#FACC15"), 192, 52, 12)
+	raid_btn.add_theme_font_size_override("font_size", 15)
 	raid_btn.pressed.connect(func(): emit_signal("open_campaigns_pressed"))
 	cta_row.add_child(raid_btn)
 
-	var emp_pick_btn: Button = _make_button("EMPIRES (14)", Color("#3E2C1E"), Color("#D4AF37"), 162, 52, 12)
+	var emp_pick_btn: Button = _make_button("EMPIRES (16)", Color("#3E2C1E"), Color("#D4AF37"), 154, 52, 12)
 	emp_pick_btn.add_theme_font_size_override("font_size", 14)
 	emp_pick_btn.pressed.connect(func(): empire_drawer.visible = not empire_drawer.visible)
 	cta_row.add_child(emp_pick_btn)
+
+	var ed_btn: Button = _make_button("ADMIN EDITOR", Color("#312E81"), Color("#93C5FD"), 166, 52, 12)
+	ed_btn.add_theme_font_size_override("font_size", 14)
+	ed_btn.pressed.connect(func(): emit_signal("open_editor_pressed"))
+	cta_row.add_child(ed_btn)
 
 	var pad_bot: Control = Control.new()
 	pad_bot.custom_minimum_size = Vector2(0, 20)
@@ -274,18 +293,18 @@ func _build_base_ui() -> void:
 	add_child(_base_root)
 
 	# TOP-LEFT: Compact Floating Empire Crest Pill (leaves center sky completely open!)
-	var crest: PanelContainer = PanelContainer.new()
-	crest.anchor_left = 0.0
-	crest.anchor_top = 0.0
-	crest.offset_left = 18
-	crest.offset_top = 12
-	crest.custom_minimum_size = Vector2(215, 50)
-	crest.add_theme_stylebox_override("panel", _make_panel_style(Color(0.12, 0.08, 0.05, 0.88), Color("#D4AF37"), 12, 2, 8, 6))
-	_base_root.add_child(crest)
+	_base_crest = PanelContainer.new()
+	_base_crest.anchor_left = 0.0
+	_base_crest.anchor_top = 0.0
+	_base_crest.offset_left = 18
+	_base_crest.offset_top = 12
+	_base_crest.custom_minimum_size = Vector2(215, 50)
+	_base_crest.add_theme_stylebox_override("panel", _make_panel_style(Color(0.12, 0.08, 0.05, 0.88), Color("#D4AF37"), 12, 2, 8, 6))
+	_base_root.add_child(_base_crest)
 
 	var ch: HBoxContainer = HBoxContainer.new()
 	ch.add_theme_constant_override("separation", 10)
-	crest.add_child(ch)
+	_base_crest.add_child(ch)
 
 	_crest_swatch = ColorRect.new()
 	_crest_swatch.custom_minimum_size = Vector2(30, 34)
@@ -308,45 +327,99 @@ func _build_base_ui() -> void:
 	cvb.add_child(_keep_label)
 
 	# TOP-RIGHT: 4 sleek Resource Pills + Collect + mini utility buttons
-	var top_right: HBoxContainer = HBoxContainer.new()
-	top_right.anchor_left = 1.0
-	top_right.anchor_right = 1.0
-	top_right.offset_left = -780
-	top_right.offset_right = -18
-	top_right.offset_top = 12
-	top_right.alignment = BoxContainer.ALIGNMENT_END
-	top_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_right.add_theme_constant_override("separation", 7)
-	_base_root.add_child(top_right)
+	_base_top_right = HBoxContainer.new()
+	_base_top_right.anchor_left = 1.0
+	_base_top_right.anchor_right = 1.0
+	_base_top_right.offset_left = -780
+	_base_top_right.offset_right = -18
+	_base_top_right.offset_top = 12
+	_base_top_right.alignment = BoxContainer.ALIGNMENT_END
+	_base_top_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_base_top_right.add_theme_constant_override("separation", 7)
+	_base_root.add_child(_base_top_right)
 
-	top_right.add_child(_make_res_pill("F", Color("#4ADE80")))
-	top_right.add_child(_make_res_pill("W", Color("#FB923C")))
-	top_right.add_child(_make_res_pill("S", Color("#CBD5E1")))
-	top_right.add_child(_make_res_pill("G", Color("#FACC15")))
+	_base_top_right.add_child(_make_res_pill("F", Color("#4ADE80")))
+	_base_top_right.add_child(_make_res_pill("W", Color("#FB923C")))
+	_base_top_right.add_child(_make_res_pill("S", Color("#CBD5E1")))
+	_base_top_right.add_child(_make_res_pill("G", Color("#FACC15")))
 
 	var collect_b: Button = _make_button("Collect", Color("#854D0E"), Color("#FACC15"), 74, 38, 18)
 	collect_b.add_theme_font_size_override("font_size", 12)
 	collect_b.pressed.connect(func(): emit_signal("collect_all_pressed"))
-	top_right.add_child(collect_b)
+	_base_top_right.add_child(collect_b)
 
 	var rot_l: Button = _make_button("<", Color("#261B12"), Color("#B8860B"), 34, 38, 10)
 	rot_l.pressed.connect(func(): emit_signal("rotate_left_pressed"))
-	top_right.add_child(rot_l)
+	_base_top_right.add_child(rot_l)
 
 	var rot_r: Button = _make_button(">", Color("#261B12"), Color("#B8860B"), 34, 38, 10)
 	rot_r.pressed.connect(func(): emit_signal("rotate_right_pressed"))
-	top_right.add_child(rot_r)
+	_base_top_right.add_child(rot_r)
 
 	var mute_b: Button = _make_button("SFX OFF", Color("#261B12"), Color("#78716C"), 72, 38, 10)
 	mute_b.add_theme_font_size_override("font_size", 11)
 	mute_b.pressed.connect(_toggle_mute)
 	_mute_btns.append(mute_b)
-	top_right.add_child(mute_b)
+	_base_top_right.add_child(mute_b)
 
 	var emp_btn: Button = _make_button("Menu", Color("#3E2C1E"), Color("#D4AF37"), 62, 38, 10)
 	emp_btn.add_theme_font_size_override("font_size", 12)
 	emp_btn.pressed.connect(func(): emit_signal("switch_empire_pressed"))
-	top_right.add_child(emp_btn)
+	_base_top_right.add_child(emp_btn)
+
+	# ADMIN / CREATIVE STRONGHOLD EDITOR TOP TOOLBAR (shown only in EDITOR mode!)
+	_editor_bar = PanelContainer.new()
+	_editor_bar.anchor_left = 0.0
+	_editor_bar.anchor_right = 1.0
+	_editor_bar.offset_left = 18
+	_editor_bar.offset_right = -18
+	_editor_bar.offset_top = 10
+	_editor_bar.offset_bottom = 62
+	_editor_bar.visible = false
+	_editor_bar.add_theme_stylebox_override("panel", _make_panel_style(Color(0.10, 0.09, 0.24, 0.94), Color("#93C5FD"), 12, 2, 10, 6))
+	_base_root.add_child(_editor_bar)
+
+	var eh: HBoxContainer = HBoxContainer.new()
+	eh.add_theme_constant_override("separation", 8)
+	_editor_bar.add_child(eh)
+
+	var ed_tag: Label = Label.new()
+	ed_tag.text = "ADMIN EDITOR"
+	ed_tag.add_theme_font_size_override("font_size", 13)
+	ed_tag.add_theme_color_override("font_color", Color("#93C5FD"))
+	eh.add_child(ed_tag)
+
+	_editor_emp_btn = _make_button("Mughal", Color("#14532D"), Color("#86EFAC"), 128, 36, 8)
+	_editor_emp_btn.pressed.connect(func():
+		_editor_emp_idx = (_editor_emp_idx + 1) % _editor_emp_ids.size()
+		var eid: String = str(_editor_emp_ids[_editor_emp_idx])
+		_editor_emp_btn.text = str(GameData.get_empire(eid).get("name", eid))
+		emit_signal("editor_empire_changed", eid)
+	)
+	eh.add_child(_editor_emp_btn)
+
+	_editor_name_edit = LineEdit.new()
+	_editor_name_edit.text = "Custom Mughal Fort"
+	_editor_name_edit.placeholder_text = "Stronghold name..."
+	_editor_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_editor_name_edit.custom_minimum_size = Vector2(180, 36)
+	eh.add_child(_editor_name_edit)
+
+	var e_save: Button = _make_button("Save Fort", Color("#166534"), Color("#86EFAC"), 96, 36, 8)
+	e_save.pressed.connect(func(): emit_signal("editor_save_pressed", _editor_name_edit.text))
+	eh.add_child(e_save)
+
+	var e_test: Button = _make_button("Test Raid", Color("#991B1B"), Color("#FACC15"), 96, 36, 8)
+	e_test.pressed.connect(func(): emit_signal("editor_test_raid_pressed", _editor_name_edit.text))
+	eh.add_child(e_test)
+
+	var e_reset: Button = _make_button("Reset", Color("#4B5563"), Color("#D1D5DB"), 66, 36, 8)
+	e_reset.pressed.connect(func(): emit_signal("editor_reset_pressed"))
+	eh.add_child(e_reset)
+
+	var e_exit: Button = _make_button("Exit", Color("#3E2C1E"), Color("#D4AF37"), 60, 36, 8)
+	e_exit.pressed.connect(func(): emit_signal("switch_empire_pressed"))
+	eh.add_child(e_exit)
 
 	# TOP-CENTER: Build / Move Mode Active Pill (only visible while placing or moving)
 	_build_mode_panel = PanelContainer.new()
@@ -375,17 +448,17 @@ func _build_base_ui() -> void:
 	bmh.add_child(cancel_b)
 
 	# BOTTOM-LEFT: Iconic Crimson Shield BATTLE / SIEGE CTA
-	var battle_btn: Button = _make_button("BATTLE\nSIEGE", Color("#991B1B"), Color("#FACC15"), 154, 64, 14)
-	battle_btn.anchor_left = 0.0
-	battle_btn.anchor_top = 1.0
-	battle_btn.anchor_bottom = 1.0
-	battle_btn.offset_left = 18
-	battle_btn.offset_top = -82
-	battle_btn.offset_right = 172
-	battle_btn.offset_bottom = -18
-	battle_btn.add_theme_font_size_override("font_size", 16)
-	battle_btn.pressed.connect(func(): emit_signal("open_campaigns_pressed"))
-	_base_root.add_child(battle_btn)
+	_base_battle_btn = _make_button("QUESTS\n& SIEGE", Color("#991B1B"), Color("#FACC15"), 154, 64, 14)
+	_base_battle_btn.anchor_left = 0.0
+	_base_battle_btn.anchor_top = 1.0
+	_base_battle_btn.anchor_bottom = 1.0
+	_base_battle_btn.offset_left = 18
+	_base_battle_btn.offset_top = -82
+	_base_battle_btn.offset_right = 172
+	_base_battle_btn.offset_bottom = -18
+	_base_battle_btn.add_theme_font_size_override("font_size", 16)
+	_base_battle_btn.pressed.connect(func(): emit_signal("open_campaigns_pressed"))
+	_base_root.add_child(_base_battle_btn)
 
 	# BOTTOM-CENTER: Selected Building Floating Bar (Move / Upgrade / Remove)
 	_selected_panel = PanelContainer.new()
@@ -670,6 +743,10 @@ func _role_color_and_tag(uid: String, udef: Dictionary) -> Array:
 		return [Color("#EF4444"), "SPLASH"]
 	if uid == "ratha_chariot":
 		return [Color("#F59E0B"), "CHARIOT"]
+	if uid == "redcoat":
+		return [Color("#DC2626"), "MUSKET"]
+	if uid == "mughal_sowar":
+		return [Color("#15803D"), "SOWAR CAV"]
 	if role == "cavalry":
 		return [Color("#A855F7"), "CAVALRY"]
 	if role == "ranged":
@@ -683,22 +760,22 @@ func _build_campaign_modal() -> void:
 	_campaign_modal.anchor_right = 0.5
 	_campaign_modal.anchor_top = 0.5
 	_campaign_modal.anchor_bottom = 0.5
-	_campaign_modal.offset_left = -330
-	_campaign_modal.offset_right = 330
-	_campaign_modal.offset_top = -220
-	_campaign_modal.offset_bottom = 220
+	_campaign_modal.offset_left = -370
+	_campaign_modal.offset_right = 370
+	_campaign_modal.offset_top = -235
+	_campaign_modal.offset_bottom = 235
 	_campaign_modal.visible = false
 	_campaign_modal.add_theme_stylebox_override("panel", _make_panel_style(Color(0.11, 0.08, 0.05, 0.97), Color("#FACC15"), 14, 3, 14, 12))
 	add_child(_campaign_modal)
 
 	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
+	vb.add_theme_constant_override("separation", 8)
 	_campaign_modal.add_child(vb)
 
 	var t: Label = Label.new()
-	t.text = "SELECT CASTLE TO SIEGE"
+	t.text = "HISTORIC QUESTS & STRONGHOLDS"
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.add_theme_font_size_override("font_size", 22)
+	t.add_theme_font_size_override("font_size", 21)
 	t.add_theme_color_override("font_color", Color("#FACC15"))
 	vb.add_child(t)
 
@@ -706,34 +783,80 @@ func _build_campaign_modal() -> void:
 	cscroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_child(cscroll)
 
-	var cvb: VBoxContainer = VBoxContainer.new()
-	cvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cvb.add_theme_constant_override("separation", 8)
-	cscroll.add_child(cvb)
+	_campaign_list_vb = VBoxContainer.new()
+	_campaign_list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_campaign_list_vb.add_theme_constant_override("separation", 7)
+	cscroll.add_child(_campaign_list_vb)
 
-	for c in GameData.campaigns:
-		var cid: String = str(c["id"])
-		var stars: int = int(GameState.completed_campaigns.get(cid, 0))
-		var loot: Dictionary = c.get("loot", {})
-		var txt: String = "%s  (%s)   |   Best: %d/3   |   Loot: %dG" % [
-			str(c["name"]), str(c["difficulty"]), stars, int(loot.get("gold", 0))
-		]
-		var cb: Button = _make_button(txt, Color("#2E1F14"), Color("#D4AF37"), 0, 44, 10)
-		cb.pressed.connect(func():
-			_campaign_modal.visible = false
-			emit_signal("start_campaign_pressed", cid)
-		)
-		cvb.add_child(cb)
+	refresh_campaign_list()
 
-	var close_b: Button = _make_button("Close", Color("#4B5563"), Color("#9CA3AF"), 120, 38, 10)
-	close_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var foot: HBoxContainer = HBoxContainer.new()
+	foot.alignment = BoxContainer.ALIGNMENT_CENTER
+	foot.add_theme_constant_override("separation", 14)
+	vb.add_child(foot)
+
+	var design_b: Button = _make_button("+ Design Enemy Fort", Color("#312E81"), Color("#93C5FD"), 190, 38, 10)
+	design_b.pressed.connect(func():
+		_campaign_modal.visible = false
+		emit_signal("open_editor_pressed")
+	)
+	foot.add_child(design_b)
+
+	var close_b: Button = _make_button("Close", Color("#4B5563"), Color("#9CA3AF"), 116, 38, 10)
 	close_b.pressed.connect(func():
 		_campaign_modal.visible = false
 		if _campaign_from_menu:
 			_menu_overlay.visible = true
 			_campaign_from_menu = false
 	)
-	vb.add_child(close_b)
+	foot.add_child(close_b)
+
+
+func refresh_campaign_list() -> void:
+	if not is_instance_valid(_campaign_list_vb):
+		return
+	for ch in _campaign_list_vb.get_children():
+		ch.queue_free()
+
+	var all_entries: Array = []
+	for cs in GameState.custom_strongholds:
+		all_entries.append(cs)
+	for c in GameData.campaigns:
+		all_entries.append(c)
+
+	for c in all_entries:
+		var cid: String = str(c["id"])
+		var is_quest: bool = bool(c.get("is_quest", false))
+		var is_custom: bool = bool(c.get("is_custom", false))
+		var stars: int = int(GameState.completed_campaigns.get(cid, 0))
+		var loot: Dictionary = c.get("loot", {})
+		var bg_c: Color = Color("#1E1B4B") if is_custom else (Color("#3B1612") if is_quest else Color("#2E1F14"))
+		var bd_c: Color = Color("#93C5FD") if is_custom else (Color("#FACC15") if is_quest else Color("#B8860B"))
+
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		_campaign_list_vb.add_child(row)
+
+		var brief: String = str(c.get("briefing", ""))
+		var txt: String = "%s  (%s)  |  %d/3 ★  |  %dG" % [str(c["name"]), str(c["difficulty"]), stars, int(loot.get("gold", 0))]
+		if brief != "":
+			txt += "\n" + brief
+		var cb: Button = _make_button(txt, bg_c, bd_c, 0, 50 if brief != "" else 42, 10)
+		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cb.add_theme_font_size_override("font_size", 12)
+		cb.pressed.connect(func():
+			_campaign_modal.visible = false
+			emit_signal("start_campaign_pressed", cid)
+		)
+		row.add_child(cb)
+
+		if is_custom:
+			var del_b: Button = _make_button("DEL", Color("#7F1D1D"), Color("#FCA5A5"), 56, 48, 8)
+			del_b.pressed.connect(func():
+				GameState.delete_custom_stronghold(cid)
+				refresh_campaign_list()
+			)
+			row.add_child(del_b)
 
 
 func _build_result_modal() -> void:
@@ -820,11 +943,32 @@ func show_base() -> void:
 	_campaign_from_menu = false
 	_menu_overlay.visible = false
 	_base_root.visible = true
+	_base_crest.visible = true
+	_base_top_right.visible = true
+	_base_battle_btn.visible = true
+	_editor_bar.visible = false
 	_raid_root.visible = false
 	_campaign_modal.visible = false
 	_result_modal.visible = false
 	_build_drawer.visible = false
 	refresh_base_resources()
+
+
+func show_editor(emp_id: String, fort_name: String) -> void:
+	_campaign_from_menu = false
+	_menu_overlay.visible = false
+	_base_root.visible = true
+	_base_crest.visible = false
+	_base_top_right.visible = false
+	_base_battle_btn.visible = false
+	_editor_bar.visible = true
+	_editor_emp_idx = maxi(0, _editor_emp_ids.find(emp_id))
+	_editor_emp_btn.text = str(GameData.get_empire(emp_id).get("name", emp_id))
+	_editor_name_edit.text = fort_name
+	_raid_root.visible = false
+	_campaign_modal.visible = false
+	_result_modal.visible = false
+	_build_drawer.visible = false
 
 
 func show_raid() -> void:
@@ -838,6 +982,7 @@ func show_raid() -> void:
 
 
 func show_campaign_modal() -> void:
+	refresh_campaign_list()
 	_campaign_from_menu = _menu_overlay.visible
 	if _campaign_from_menu:
 		_menu_overlay.visible = false

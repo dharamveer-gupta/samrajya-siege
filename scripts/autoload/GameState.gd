@@ -7,6 +7,7 @@ signal empire_changed(empire_id: String)
 signal save_loaded
 
 const SAVE_PATH: String = "user://samrajya_save.json"
+const CUSTOM_PATH: String = "user://custom_strongholds.json"
 
 var selected_empire_id: String = "gupta"
 var resources: Dictionary = {
@@ -16,14 +17,16 @@ var resources: Dictionary = {
 	"gold": 400.0
 }
 var base_buildings: Array = []
+var custom_strongholds: Array = []
 var completed_campaigns: Dictionary = {}
-var current_campaign_id: String = "camp_rajput_outpost"
-var mode: String = "MENU"  # MENU, BASE, RAID
+var current_campaign_id: String = "quest_haldighati"
+var mode: String = "MENU"  # MENU, BASE, EDITOR, RAID
 var last_save_unix: int = 0
 var last_offline_bonus_text: String = ""
 
 
 func _ready() -> void:
+	load_custom_strongholds()
 	if not load_game():
 		_init_default_castle()
 		save_game()
@@ -180,3 +183,75 @@ func _apply_offline_income() -> void:
 	if (gf + gw + gs + gg) > 0:
 		add_resources(gf, gw, gs, gg, false)
 		last_offline_bonus_text = "Treasury collected while away: +%d Food, +%d Wood, +%d Stone, +%d Gold" % [int(gf), int(gw), int(gs), int(gg)]
+
+
+func get_editor_starter_layout() -> Array:
+	return [
+		{ "id": "keep", "gx": 9, "gy": 9, "level": 1 },
+		{ "id": "cannon_tower", "gx": 6, "gy": 5, "level": 1 },
+		{ "id": "cannon_tower", "gx": 12, "gy": 5, "level": 1 },
+		{ "id": "guard_house", "gx": 8, "gy": 11, "level": 1 },
+		{ "id": "wall", "gx": 8, "gy": 7, "level": 1 },
+		{ "id": "wall", "gx": 9, "gy": 7, "level": 1 },
+		{ "id": "wall", "gx": 10, "gy": 7, "level": 1 },
+		{ "id": "wall", "gx": 11, "gy": 7, "level": 1 },
+		{ "id": "wall", "gx": 7, "gy": 12, "level": 1 },
+		{ "id": "wall", "gx": 8, "gy": 12, "level": 1 },
+		{ "id": "gate", "gx": 9, "gy": 12, "level": 1 },
+		{ "id": "gate", "gx": 10, "gy": 12, "level": 1 },
+		{ "id": "wall", "gx": 11, "gy": 12, "level": 1 },
+		{ "id": "wall", "gx": 12, "gy": 12, "level": 1 },
+	]
+
+
+func save_custom_stronghold(p_name: String, emp_id: String, blds: Array) -> String:
+	var cid: String = "custom_%d" % int(Time.get_unix_time_from_system())
+	var def_unit: String = "swordsman"
+	if emp_id == "mughal":
+		def_unit = "mughal_sowar"
+	elif emp_id == "british":
+		def_unit = "redcoat"
+	var copied: Array = []
+	for entry in blds:
+		copied.append({
+			"id": str(entry["id"]),
+			"gx": int(entry["gx"]),
+			"gy": int(entry["gy"]),
+			"level": int(entry.get("level", 1))
+		})
+	var obj: Dictionary = {
+		"id": cid,
+		"name": "[CUSTOM] " + p_name,
+		"empire_id": emp_id,
+		"difficulty": "Custom",
+		"is_custom": true,
+		"defender_unit_id": def_unit,
+		"briefing": "Player-designed %s stronghold" % str(GameData.get_empire(emp_id).get("name", emp_id)),
+		"loot": { "food": 260, "wood": 260, "stone": 280, "gold": 480 },
+		"buildings": copied
+	}
+	custom_strongholds.insert(0, obj)
+	_persist_custom_strongholds()
+	return cid
+
+
+func delete_custom_stronghold(cid: String) -> void:
+	for i in range(custom_strongholds.size() - 1, -1, -1):
+		if str(custom_strongholds[i].get("id", "")) == cid:
+			custom_strongholds.remove_at(i)
+	_persist_custom_strongholds()
+
+
+func _persist_custom_strongholds() -> void:
+	var f: FileAccess = FileAccess.open(CUSTOM_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify({ "custom_strongholds": custom_strongholds }, "\t"))
+		f.close()
+
+
+func load_custom_strongholds() -> void:
+	if not FileAccess.file_exists(CUSTOM_PATH):
+		return
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(CUSTOM_PATH))
+	if typeof(parsed) == TYPE_DICTIONARY and parsed.has("custom_strongholds") and typeof(parsed["custom_strongholds"]) == TYPE_ARRAY:
+		custom_strongholds = parsed["custom_strongholds"]

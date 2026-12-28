@@ -21,6 +21,7 @@ var level: int = 1
 var max_hp: float = 400.0
 var hp: float = 400.0
 var is_raid_target: bool = false
+var is_editor_preview: bool = false
 var is_selected: bool = false
 var wall_mask: int = 0  # 1=N(-z), 2=E(+x), 4=S(+z), 8=W(-x)
 var trap_armed: bool = true
@@ -36,6 +37,8 @@ var _range_ring: MeshInstance3D = null
 var _collect_badge: Label3D = null
 
 var _attack_timer: float = 0.0
+var _scan_timer: float = 0.0
+var _dmg_vfx_timer: float = 0.0
 var _anim_time: float = 0.0
 var _recoil_timer: float = 0.0
 var _alive: bool = true
@@ -241,35 +244,48 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_collect_badge) and _collect_badge.visible:
 		_collect_badge.position.y = 4.2 + sin(_anim_time * 3.2) * 0.25
 
-	if not is_raid_target or not unit_provider.is_valid():
+	if not is_raid_target or is_editor_preview or not unit_provider.is_valid():
 		return
 
-	# Check trap trigger when invading attackers walk over it!
+	# Realistic burning smoke & fire plumes on damaged structures (< 55% HP)!
+	if not is_trap() and hp < max_hp * 0.55 and is_instance_valid(vfx_parent):
+		_dmg_vfx_timer -= delta
+		if _dmg_vfx_timer <= 0.0:
+			_dmg_vfx_timer = 1.1 if hp < max_hp * 0.3 else 1.9
+			Vfx3D.spawn_fire_burst(vfx_parent, global_position + Vector3(randf_range(-0.5, 0.5), 1.6, randf_range(-0.5, 0.5)), 0.72 if building_id == "keep" else 0.45)
+
 	if is_trap() and trap_armed:
 		_check_trap_trigger()
 		return
 
 	if bool(def.get("can_attack", false)):
 		_attack_timer = maxf(0.0, _attack_timer - delta)
-		var target: Node3D = _find_nearest_unit()
-		if is_instance_valid(target) and _attack_timer <= 0.0:
-			_attack_timer = float(def.get("attack_cooldown", 1.1))
-			var dmg: float = float(def.get("attack_damage", 25.0)) * (1.0 + 0.2 * float(level - 1))
-			if empire_id == "byzantine":
-				dmg *= 1.15
-			var kind: String = str(def.get("projectile", "arrow"))
-			var splash: float = float(def.get("splash_radius", 0.0))
-			var h_off: float = 5.6 if building_id == "keep" else (4.2 if building_id == "archer_tower" or building_id == "fire_tower" else 3.1)
-			var origin: Vector3 = global_position + Vector3(0.0, h_off, 0.0)
-			if projectile_spawner.is_valid():
-				projectile_spawner.call(origin, target, dmg, kind, splash, 1.0, unit_provider)
-			if kind == "cannonball":
-				if is_instance_valid(vfx_parent):
-					Vfx3D.spawn_fire_burst(vfx_parent, origin, 0.55)
-				Sfx.play("cannon", 0.08, -7.0)
-			elif kind == "arrow":
-				Sfx.play("arrow", 0.12, -13.0)
-			_bounce_visual()
+		_scan_timer = maxf(0.0, _scan_timer - delta)
+		if _attack_timer <= 0.0 and _scan_timer <= 0.0:
+			_scan_timer = 0.16
+			var target: Node3D = _find_nearest_unit()
+			if is_instance_valid(target):
+				_attack_timer = float(def.get("attack_cooldown", 1.1))
+				var dmg: float = float(def.get("attack_damage", 25.0)) * (1.0 + 0.2 * float(level - 1))
+				if empire_id == "byzantine" or (empire_id == "mughal" and building_id == "cannon_tower") or (empire_id == "british" and building_id == "archer_tower"):
+					dmg *= 1.15
+				var kind: String = str(def.get("projectile", "arrow"))
+				if empire_id == "british" and building_id == "archer_tower":
+					kind = "musket"
+				var splash: float = float(def.get("splash_radius", 0.0))
+				var h_off: float = 5.6 if building_id == "keep" else (4.2 if building_id == "archer_tower" or building_id == "fire_tower" else 3.1)
+				var origin: Vector3 = global_position + Vector3(0.0, h_off, 0.0)
+				if projectile_spawner.is_valid():
+					projectile_spawner.call(origin, target, dmg, kind, splash, 1.0, unit_provider)
+				if kind == "cannonball":
+					if is_instance_valid(vfx_parent):
+						Vfx3D.spawn_fire_burst(vfx_parent, origin, 0.55)
+					Sfx.play("cannon", 0.08, -7.0)
+				elif kind == "musket":
+					Sfx.play("cannon", 0.35, -14.0)
+				elif kind == "arrow":
+					Sfx.play("arrow", 0.12, -13.0)
+				_bounce_visual()
 
 
 func _check_trap_trigger() -> void:
@@ -499,16 +515,14 @@ func _populate_model() -> void:
 		_visual_root.add_child(pole)
 
 		var cloth: MeshInstance3D = MeshInstance3D.new()
-		var bm: BoxMesh = BoxMesh.new()
-		bm.size = Vector3(1.85, 0.95, 0.08)
-		cloth.mesh = bm
-		cloth.position = Vector3(2.6, 8.15, 1.55)
-		var cm: StandardMaterial3D = StandardMaterial3D.new()
-		cm.albedo_color = ban_c
-		cm.emission_enabled = true
-		cm.emission = ban_c
-		cm.emission_energy_multiplier = 0.35
-		cloth.material_override = cm
+		var pm_flag: PlaneMesh = PlaneMesh.new()
+		pm_flag.size = Vector2(2.1, 1.05)
+		pm_flag.subdivide_width = 5
+		pm_flag.orientation = PlaneMesh.FACE_Z
+		cloth.mesh = pm_flag
+		cloth.position = Vector3(2.7, 8.05, 1.55)
+		cloth.material_override = GameData.get_waving_flag_material(ban_c)
+		cloth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_visual_root.add_child(cloth)
 
 	if building_id == "farm":
@@ -523,25 +537,21 @@ func _populate_model() -> void:
 	if building_id == "fire_tower":
 		_flame_node = MeshInstance3D.new()
 		var sm: SphereMesh = SphereMesh.new()
-		sm.radius = 0.52
-		sm.height = 1.04
+		sm.radius = 0.56
+		sm.height = 1.12
+		sm.radial_segments = 8
+		sm.rings = 4
 		_flame_node.mesh = sm
 		var fm: StandardMaterial3D = StandardMaterial3D.new()
 		fm.albedo_color = Color("#FF7A18")
 		fm.emission_enabled = true
 		fm.emission = Color("#FF6A00")
-		fm.emission_energy_multiplier = 4.2
+		fm.emission_energy_multiplier = 3.8
 		fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_flame_node.material_override = fm
 		_flame_node.position = Vector3(0.0, 4.45, 0.0)
+		_flame_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_visual_root.add_child(_flame_node)
-
-		_fire_light = OmniLight3D.new()
-		_fire_light.light_color = Color("#FF9A3C")
-		_fire_light.light_energy = 1.65
-		_fire_light.omni_range = 8.0
-		_fire_light.position = Vector3(0.0, 4.8, 0.0)
-		_visual_root.add_child(_fire_light)
 
 
 func _build_caltrop_visual() -> void:

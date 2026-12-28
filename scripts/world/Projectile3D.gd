@@ -1,11 +1,13 @@
 class_name Projectile3D
 extends Node3D
 
-## Parabolic 3D arrows, tumbling KayKit catapult boulders, and blazing firepots
-## using statically cached meshes/materials so volleys stay allocation-free at 60 FPS!
+## Parabolic 3D arrows, fast British musket tracers with muzzle smoke, tumbling boulders, and firepots.
+## Uses statically cached meshes/materials so volleys stay allocation-free at 60 FPS!
 
 static var _arrow_mesh: CylinderMesh = null
 static var _arrow_mat: StandardMaterial3D = null
+static var _musket_mesh: CylinderMesh = null
+static var _musket_mat: StandardMaterial3D = null
 static var _fire_mesh: SphereMesh = null
 static var _fire_mat: StandardMaterial3D = null
 static var _ball_mesh: SphereMesh = null
@@ -37,6 +39,18 @@ static func _ensure_cache() -> void:
 		_arrow_mat.emission = Color("#F59E0B")
 		_arrow_mat.emission_energy_multiplier = 1.6
 		_arrow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+		_musket_mesh = CylinderMesh.new()
+		_musket_mesh.top_radius = 0.045
+		_musket_mesh.bottom_radius = 0.045
+		_musket_mesh.height = 1.25
+		_musket_mesh.radial_segments = 5
+		_musket_mat = StandardMaterial3D.new()
+		_musket_mat.albedo_color = Color("#FFFBEB")
+		_musket_mat.emission_enabled = true
+		_musket_mat.emission = Color("#FDBA74")
+		_musket_mat.emission_energy_multiplier = 2.8
+		_musket_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 		_fire_mesh = SphereMesh.new()
 		_fire_mesh.radius = 0.30
@@ -79,11 +93,13 @@ func setup(
 	targets_provider = p_targets_provider
 
 	var dist: float = start_pos.distance_to(target_pos)
-	var spd: float = 19.0 if projectile_kind == "arrow" else (12.5 if projectile_kind == "fire" else 11.5)
-	duration = clampf(dist / spd, 0.16, 1.25)
-	arc_height = clampf(dist * 0.3, 1.2, 6.8)
+	var spd: float = 28.0 if projectile_kind == "musket" else (19.0 if projectile_kind == "arrow" else (12.5 if projectile_kind == "fire" else 11.5))
+	duration = clampf(dist / spd, 0.12, 1.25)
+	arc_height = 0.35 if projectile_kind == "musket" else clampf(dist * 0.3, 1.2, 6.8)
 	global_position = start_pos
 	_build_mesh()
+	if projectile_kind == "musket" and get_parent() is Node3D:
+		Vfx3D.spawn_fire_burst(get_parent() as Node3D, start_pos, 0.38)
 
 
 func _build_mesh() -> void:
@@ -92,7 +108,9 @@ func _build_mesh() -> void:
 		if boulder != null:
 			var bn: Node3D = Node3D.new()
 			bn.scale = Vector3(1.15, 1.15, 1.15)
-			bn.add_child(boulder.instantiate())
+			var bi: Node = boulder.instantiate()
+			GameData.disable_shadows_recursive(bi)
+			bn.add_child(bi)
 			add_child(bn)
 			return
 
@@ -103,6 +121,10 @@ func _build_mesh() -> void:
 		mi.mesh = _arrow_mesh
 		mi.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 		mi.material_override = _arrow_mat
+	elif projectile_kind == "musket":
+		mi.mesh = _musket_mesh
+		mi.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+		mi.material_override = _musket_mat
 	elif projectile_kind == "fire":
 		mi.mesh = _fire_mesh
 		mi.material_override = _fire_mat
@@ -124,7 +146,7 @@ func _process(delta: float) -> void:
 	if projectile_kind == "cannonball":
 		rotate_x(delta * 9.0)
 		rotate_z(delta * 6.0)
-	elif global_position.distance_squared_to(prev) > 0.0001 and projectile_kind == "arrow":
+	elif global_position.distance_squared_to(prev) > 0.0001 and (projectile_kind == "arrow" or projectile_kind == "musket"):
 		look_at(global_position + (global_position - prev), Vector3.UP)
 
 	if progress >= 1.0:
@@ -147,7 +169,7 @@ func _impact() -> void:
 		if is_instance_valid(target_node):
 			_deal(target_node, damage)
 		if projectile_kind != "arrow" and get_parent() is Node3D:
-			Vfx3D.spawn_fire_burst(get_parent() as Node3D, target_pos, 0.85)
+			Vfx3D.spawn_fire_burst(get_parent() as Node3D, target_pos, 0.42 if projectile_kind == "musket" else 0.85)
 	queue_free()
 
 

@@ -1,15 +1,19 @@
 class_name BaseWorld3D
 extends Node3D
 
-## True 3D Castle Base Builder:
-## - Clean sunlit valley (grid lines hidden until placing or moving a building!)
-## - Auto-connecting walls & Fort Gates + continuous wall drag-painting
-## - Move, Upgrade, Remove existing structures
-## - Live economy income bubbles floating above Farms, Mills, Quarries & Gold Mints (tap to collect!)
+## Dual-purpose 3D Castle Builder & Admin/Creative Enemy Stronghold Editor:
+## - Player Base mode: sunlit valley, resource collect bubbles, upgrades, wall drag-painting
+## - Editor / Creative mode: design custom Mughal, British, or Empire enemy strongholds with
+##   unlimited free buildings, save persistently, and Test-Raid immediately!
 
 signal selection_changed(building: Building3D)
 signal build_mode_changed(active: bool, label: String)
 signal toast_message(text: String)
+
+var is_editor: bool = false
+var editor_empire_id: String = "mughal"
+var editor_name: String = "Custom Mughal Qila"
+var editor_buildings: Array = []
 
 var pending_build_id: String = ""
 var moving_building: Building3D = null
@@ -48,14 +52,61 @@ func _ready() -> void:
 	gmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	gmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_ghost.material_override = gmat
+	_ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ghost.visible = false
 	add_child(_ghost)
 
 
+func _active_list() -> Array:
+	return editor_buildings if is_editor else GameState.base_buildings
+
+
+func _active_empire() -> String:
+	return editor_empire_id if is_editor else GameState.selected_empire_id
+
+
 func reload_from_state() -> void:
+	is_editor = false
 	cancel_action()
-	_terrain.build_valley(GameState.selected_empire_id, false)
-	_terrain.set_grid_visible(false)
+	_rebuild_scene_from_list(GameState.selected_empire_id, GameState.base_buildings, false)
+
+
+func start_editor(empire_id: String = "mughal") -> void:
+	is_editor = true
+	editor_empire_id = empire_id
+	editor_name = "Custom %s Fort" % str(GameData.get_empire(empire_id).get("name", "Enemy"))
+	if editor_buildings.is_empty():
+		editor_buildings = GameState.get_editor_starter_layout()
+	cancel_action()
+	_rebuild_scene_from_list(editor_empire_id, editor_buildings, true)
+
+
+func set_editor_empire(empire_id: String) -> void:
+	editor_empire_id = empire_id
+	if is_editor:
+		_rebuild_scene_from_list(editor_empire_id, editor_buildings, true)
+
+
+func reset_editor_layout() -> void:
+	editor_buildings = GameState.get_editor_starter_layout()
+	cancel_action()
+	_rebuild_scene_from_list(editor_empire_id, editor_buildings, true)
+	emit_signal("toast_message", "Editor reset to starter stronghold")
+
+
+func save_editor_stronghold(custom_name: String) -> String:
+	var clean_name: String = custom_name.strip_edges()
+	if clean_name == "":
+		clean_name = "Custom %s Fort" % str(GameData.get_empire(editor_empire_id).get("name", "Enemy"))
+	editor_name = clean_name
+	var cid: String = GameState.save_custom_stronghold(clean_name, editor_empire_id, editor_buildings)
+	emit_signal("toast_message", "Saved stronghold: %s" % clean_name)
+	return cid
+
+
+func _rebuild_scene_from_list(emp_id: String, entries: Array, show_enemy_style: bool) -> void:
+	_terrain.build_valley(emp_id, show_enemy_style)
+	_terrain.set_grid_visible(show_enemy_style)
 	for b in _buildings:
 		if is_instance_valid(b):
 			b.queue_free()
@@ -63,13 +114,13 @@ func reload_from_state() -> void:
 	selected_building = null
 	emit_signal("selection_changed", null)
 
-	for entry in GameState.base_buildings:
+	for entry in entries:
 		var b: Building3D = Building3D.new()
 		_buildings_root.add_child(b)
 		b.vfx_parent = self
-		b.setup(str(entry["id"]), int(entry["gx"]), int(entry["gy"]), GameState.selected_empire_id, int(entry.get("level", 1)), false, false)
-		# Seed a small ready-to-collect bubble on economy buildings so base feels alive immediately!
-		if b.produces_kind != "":
+		b.setup(str(entry["id"]), int(entry["gx"]), int(entry["gy"]), emp_id, int(entry.get("level", 1)), show_enemy_style, false)
+		b.is_editor_preview = show_enemy_style
+		if not show_enemy_style and b.produces_kind != "":
 			b.add_pending_resource(12.0 * float(b.level))
 		_buildings.append(b)
 	_refresh_all_walls()
@@ -99,7 +150,7 @@ func set_pending_build(building_id: String) -> void:
 		selected_building = null
 		emit_signal("selection_changed", null)
 	_ghost.visible = false
-	_terrain.set_grid_visible(building_id != "")
+	_terrain.set_grid_visible(building_id != "" or is_editor)
 	if building_id != "":
 		var def: Dictionary = GameData.get_building(building_id)
 		var hint: String = "Drag across tiles to paint Walls!" if building_id == "wall" else "Tap a green tile to place"
@@ -124,11 +175,13 @@ func cancel_action() -> void:
 	if is_instance_valid(_ghost):
 		_ghost.visible = false
 	if is_instance_valid(_terrain):
-		_terrain.set_grid_visible(false)
+		_terrain.set_grid_visible(is_editor)
 	emit_signal("build_mode_changed", false, "")
 
 
 func collect_all_resources() -> void:
+	if is_editor:
+		return
 	var totals: Dictionary = {"food": 0.0, "wood": 0.0, "stone": 0.0, "gold": 0.0}
 	var any: bool = false
 	for b in _buildings:
@@ -146,24 +199,27 @@ func collect_all_resources() -> void:
 func upgrade_selected() -> void:
 	if not is_instance_valid(selected_building):
 		return
-	var lvl: int = selected_building.level
-	var cw: int = 50 * lvl
-	var cs: int = 60 * lvl
-	var cg: int = 40 * lvl
-	if not GameState.can_afford(cw, cs, cg):
-		emit_signal("toast_message", "Need %dW / %dS / %dG to upgrade" % [cw, cs, cg])
-		return
-	GameState.spend(cw, cs, cg)
+	if not is_editor:
+		var lvl: int = selected_building.level
+		var cw: int = 50 * lvl
+		var cs: int = 60 * lvl
+		var cg: int = 40 * lvl
+		if not GameState.can_afford(cw, cs, cg):
+			emit_signal("toast_message", "Need %dW / %dS / %dG to upgrade" % [cw, cs, cg])
+			return
+		GameState.spend(cw, cs, cg)
 	selected_building.level += 1
-	selected_building.setup(selected_building.building_id, selected_building.gx, selected_building.gy, GameState.selected_empire_id, selected_building.level, false, true)
-	for entry in GameState.base_buildings:
+	selected_building.setup(selected_building.building_id, selected_building.gx, selected_building.gy, _active_empire(), selected_building.level, is_editor, true)
+	selected_building.is_editor_preview = is_editor
+	for entry in _active_list():
 		if int(entry["gx"]) == selected_building.gx and int(entry["gy"]) == selected_building.gy:
 			entry["level"] = selected_building.level
 			break
 	_refresh_all_walls()
-	GameState.save_game()
+	if not is_editor:
+		GameState.save_game()
 	emit_signal("selection_changed", selected_building)
-	emit_signal("toast_message", "%s upgraded to Lv %d!" % [str(selected_building.def.get("name", "Building")), selected_building.level])
+	emit_signal("toast_message", "%s Lv %d!" % [str(selected_building.def.get("name", "Building")), selected_building.level])
 
 
 func remove_selected() -> void:
@@ -174,23 +230,26 @@ func remove_selected() -> void:
 		return
 	var gx_rm: int = selected_building.gx
 	var gy_rm: int = selected_building.gy
-	var refund_w: float = floorf(float(selected_building.def.get("cost_wood", 0)) * 0.5)
-	var refund_s: float = floorf(float(selected_building.def.get("cost_stone", 0)) * 0.5)
-	var refund_g: float = floorf(float(selected_building.def.get("cost_gold", 0)) * 0.5)
-	GameState.add_resources(0, refund_w, refund_s, refund_g, false)
+	if not is_editor:
+		var refund_w: float = floorf(float(selected_building.def.get("cost_wood", 0)) * 0.5)
+		var refund_s: float = floorf(float(selected_building.def.get("cost_stone", 0)) * 0.5)
+		var refund_g: float = floorf(float(selected_building.def.get("cost_gold", 0)) * 0.5)
+		GameState.add_resources(0, refund_w, refund_s, refund_g, false)
 	_buildings.erase(selected_building)
 	selected_building.queue_free()
 	selected_building = null
-	for i in range(GameState.base_buildings.size() - 1, -1, -1):
-		var e: Dictionary = GameState.base_buildings[i]
+	var lst: Array = _active_list()
+	for i in range(lst.size() - 1, -1, -1):
+		var e: Dictionary = lst[i]
 		if int(e["gx"]) == gx_rm and int(e["gy"]) == gy_rm:
-			GameState.base_buildings.remove_at(i)
+			lst.remove_at(i)
 			break
 	cancel_action()
 	_refresh_all_walls()
-	GameState.save_game()
+	if not is_editor:
+		GameState.save_game()
 	emit_signal("selection_changed", null)
-	emit_signal("toast_message", "Removed & refunded 50% resources")
+	emit_signal("toast_message", "Removed building" if is_editor else "Removed & refunded 50% resources")
 
 
 func _process(delta: float) -> void:
@@ -213,7 +272,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible or GameState.mode != "BASE":
+	if not visible or (GameState.mode != "BASE" and GameState.mode != "EDITOR"):
 		_dragging = false
 		return
 	if is_instance_valid(_camera) and _camera.is_pinching():
@@ -243,7 +302,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				_drag_moved = true
 			if _drag_moved and is_instance_valid(_camera):
 				if pending_build_id == "wall":
-					# Effortless Castle Siege wall drag-painting!
 					_paint_wall_at(mm.position)
 				else:
 					_camera.pan_by_screen_delta(mm.relative)
@@ -258,22 +316,25 @@ func _paint_wall_at(screen_pos: Vector2) -> void:
 	_last_painted_cell = cell
 	if not _can_place("wall", cell.x, cell.y):
 		return
-	var def: Dictionary = GameData.get_building("wall")
-	var cw: int = int(def.get("cost_wood", 0))
-	var cs: int = int(def.get("cost_stone", 0))
-	var cg: int = int(def.get("cost_gold", 0))
-	if not GameState.can_afford(cw, cs, cg):
-		return
-	GameState.spend(cw, cs, cg)
+	if not is_editor:
+		var def: Dictionary = GameData.get_building("wall")
+		var cw: int = int(def.get("cost_wood", 0))
+		var cs: int = int(def.get("cost_stone", 0))
+		var cg: int = int(def.get("cost_gold", 0))
+		if not GameState.can_afford(cw, cs, cg):
+			return
+		GameState.spend(cw, cs, cg)
 	var b: Building3D = Building3D.new()
 	_buildings_root.add_child(b)
 	b.vfx_parent = self
-	b.setup("wall", cell.x, cell.y, GameState.selected_empire_id, 1, false, false)
+	b.setup("wall", cell.x, cell.y, _active_empire(), 1, is_editor, false)
+	b.is_editor_preview = is_editor
 	_buildings.append(b)
-	GameState.base_buildings.append({ "id": "wall", "gx": cell.x, "gy": cell.y, "level": 1 })
+	_active_list().append({ "id": "wall", "gx": cell.x, "gy": cell.y, "level": 1 })
 	Sfx.play("build", 0.1, -10.0)
 	_refresh_all_walls()
-	GameState.save_game()
+	if not is_editor:
+		GameState.save_game()
 
 
 func _update_ghost(screen_pos: Vector2) -> void:
@@ -308,7 +369,7 @@ func _can_place(building_id: String, gx: int, gy: int, ignore_bld: Building3D = 
 			count += 1
 		if gx < (b.gx + b.size) and (gx + s) > b.gx and gy < (b.gy + b.size) and (gy + s) > b.gy:
 			return false
-	if ignore_bld != null:
+	if ignore_bld != null or is_editor:
 		return true
 	return count < int(def.get("max_count", 99))
 
@@ -321,15 +382,15 @@ func _handle_tap(screen_pos: Vector2) -> void:
 	var gx: int = int(floorf(g.x))
 	var gy: int = int(floorf(g.y))
 
-	# 1. Finish moving an existing building
 	if is_instance_valid(moving_building):
 		if not _can_place(moving_building.building_id, gx, gy, moving_building):
 			emit_signal("toast_message", "Blocked — pick an empty green tile")
 			return
 		var old_x: int = moving_building.gx
 		var old_y: int = moving_building.gy
-		moving_building.setup(moving_building.building_id, gx, gy, GameState.selected_empire_id, moving_building.level, false, false)
-		for entry in GameState.base_buildings:
+		moving_building.setup(moving_building.building_id, gx, gy, _active_empire(), moving_building.level, is_editor, false)
+		moving_building.is_editor_preview = is_editor
+		for entry in _active_list():
 			if int(entry["gx"]) == old_x and int(entry["gy"]) == old_y:
 				entry["gx"] = gx
 				entry["gy"] = gy
@@ -337,40 +398,42 @@ func _handle_tap(screen_pos: Vector2) -> void:
 		Sfx.play("build", 0.08, -8.0)
 		_refresh_all_walls()
 		Vfx3D.spawn_rubble_burst(self, moving_building.global_position, Color("#E5D5B5"), false)
-		GameState.save_game()
+		if not is_editor:
+			GameState.save_game()
 		emit_signal("toast_message", "Moved %s!" % str(moving_building.def.get("name", "Building")))
 		cancel_action()
 		return
 
-	# 2. Place a brand-new building/wall/gate/trap
 	if pending_build_id != "":
 		var def: Dictionary = GameData.get_building(pending_build_id)
 		if not _can_place(pending_build_id, gx, gy):
 			emit_signal("toast_message", "Cannot build there (blocked or limit reached)")
 			return
-		var cw: int = int(def.get("cost_wood", 0))
-		var cs: int = int(def.get("cost_stone", 0))
-		var cg: int = int(def.get("cost_gold", 0))
-		if not GameState.can_afford(cw, cs, cg):
-			emit_signal("toast_message", "Need %dW / %dS / %dG" % [cw, cs, cg])
-			return
-		GameState.spend(cw, cs, cg)
+		if not is_editor:
+			var cw: int = int(def.get("cost_wood", 0))
+			var cs: int = int(def.get("cost_stone", 0))
+			var cg: int = int(def.get("cost_gold", 0))
+			if not GameState.can_afford(cw, cs, cg):
+				emit_signal("toast_message", "Need %dW / %dS / %dG" % [cw, cs, cg])
+				return
+			GameState.spend(cw, cs, cg)
 		var b: Building3D = Building3D.new()
 		_buildings_root.add_child(b)
 		b.vfx_parent = self
-		b.setup(pending_build_id, gx, gy, GameState.selected_empire_id, 1, false, pending_build_id != "wall" and pending_build_id != "gate")
+		b.setup(pending_build_id, gx, gy, _active_empire(), 1, is_editor, false)
+		b.is_editor_preview = is_editor
 		_buildings.append(b)
-		GameState.base_buildings.append({ "id": pending_build_id, "gx": gx, "gy": gy, "level": 1 })
+		_active_list().append({ "id": pending_build_id, "gx": gx, "gy": gy, "level": 1 })
 		Sfx.play("build", 0.1, -8.0)
 		_refresh_all_walls()
 		Vfx3D.spawn_rubble_burst(self, b.global_position, Color("#E5D5B5"), false)
-		GameState.save_game()
-		emit_signal("toast_message", "Built %s!" % str(def.get("name", "Building")))
-		if pending_build_id != "wall" and pending_build_id != "gate":
+		if not is_editor:
+			GameState.save_game()
+		emit_signal("toast_message", "Placed %s!" % str(def.get("name", "Building")))
+		if pending_build_id != "wall" and pending_build_id != "gate" and not is_editor:
 			cancel_action()
 		return
 
-	# 3. Tap existing building: collect economy bubble first, then select!
 	var found: Building3D = null
 	for b in _buildings:
 		if not is_instance_valid(b):
@@ -378,7 +441,7 @@ func _handle_tap(screen_pos: Vector2) -> void:
 		if gx >= b.gx and gx < b.gx + b.size and gy >= b.gy and gy < b.gy + b.size:
 			found = b
 			break
-	if is_instance_valid(found) and found.can_collect():
+	if not is_editor and is_instance_valid(found) and found.can_collect():
 		var got: Dictionary = found.collect_pending_resource()
 		if not got.is_empty():
 			var amt: float = float(got["amount"])

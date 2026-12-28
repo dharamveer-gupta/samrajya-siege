@@ -72,7 +72,12 @@ func get_unit(unit_id: String) -> Dictionary:
 
 
 func get_campaign(campaign_id: String) -> Dictionary:
-	return campaigns_by_id.get(campaign_id, {})
+	if campaigns_by_id.has(campaign_id):
+		return campaigns_by_id[campaign_id]
+	for cs in GameState.custom_strongholds:
+		if str(cs.get("id", "")) == campaign_id:
+			return cs
+	return {}
 
 
 func get_empire_color(empire_id: String, key: String, fallback: Color = Color.WHITE) -> Color:
@@ -156,6 +161,47 @@ func get_contact_shadow_material() -> StandardMaterial3D:
 	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	_contact_shadow_mat = mat
 	return mat
+
+
+var _flag_shader: Shader = null
+var _flag_mat_cache: Dictionary = {}
+
+
+func get_waving_flag_material(color: Color) -> ShaderMaterial:
+	var key: String = color.to_html(false)
+	if _flag_mat_cache.has(key):
+		return _flag_mat_cache[key] as ShaderMaterial
+	if _flag_shader == null:
+		_flag_shader = Shader.new()
+		_flag_shader.code = """
+shader_type spatial;
+render_mode cull_disabled, diffuse_lambert;
+uniform vec4 flag_color : source_color = vec4(1.0, 0.78, 0.1, 1.0);
+uniform float wave_speed = 4.6;
+uniform float wave_amp = 0.14;
+void vertex() {
+	float pin = clamp(UV.x, 0.0, 1.0);
+	float w = sin(TIME * wave_speed - pin * 5.2 + VERTEX.y * 1.8) * wave_amp * pin;
+	VERTEX.z += w;
+	VERTEX.y += cos(TIME * wave_speed * 0.75 - pin * 4.0) * wave_amp * 0.25 * pin;
+}
+void fragment() {
+	ALBEDO = flag_color.rgb;
+	ROUGHNESS = 0.72;
+}
+"""
+	var sm: ShaderMaterial = ShaderMaterial.new()
+	sm.shader = _flag_shader
+	sm.set_shader_parameter("flag_color", color)
+	_flag_mat_cache[key] = sm
+	return sm
+
+
+static func disable_shadows_recursive(node: Node) -> void:
+	if node is GeometryInstance3D:
+		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for ch in node.get_children():
+		disable_shadows_recursive(ch)
 
 
 ## Custom user override loader: drop any GLB in res://assets/models/<id>.glb to override KayKit.

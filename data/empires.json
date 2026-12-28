@@ -293,6 +293,48 @@
       },
       "unique_unit_id": "immortal_guard",
       "hero_id": "hero_persian"
+    },
+    {
+      "id": "mughal",
+      "name": "Mughal Empire",
+      "epithet": "Imperial Crimson & Jade",
+      "region": "Enemy / Historic",
+      "era": "Early Modern (1526-1857 CE)",
+      "keep_name": "Badshahi Qila",
+      "tagline": "Red sandstone ramparts, heavy Sowar cavalry, and bronze artillery batteries.",
+      "economy_bonus": "+15% Cannon Tower Power",
+      "colors": {
+        "ground_light": "#8A9C55",
+        "ground_dark": "#768747",
+        "wall": "#9E4638",
+        "wall_shade": "#6B2D24",
+        "roof": "#166534",
+        "accent": "#FACC15",
+        "banner": "#15803D"
+      },
+      "unique_unit_id": "mughal_sowar",
+      "hero_id": "hero_mughal"
+    },
+    {
+      "id": "british",
+      "name": "British Garrison",
+      "epithet": "Colonial Bastion (EIC)",
+      "region": "Enemy / Historic",
+      "era": "Colonial Era (1757-1947 CE)",
+      "keep_name": "Fort William Bastion",
+      "tagline": "Scarlet Redcoat musketeers, brick star-bastions, and heavy iron siege cannons.",
+      "economy_bonus": "+15% Ranged Garrison Fire",
+      "colors": {
+        "ground_light": "#789957",
+        "ground_dark": "#658448",
+        "wall": "#A89F91",
+        "wall_shade": "#736B5E",
+        "roof": "#1E3A8A",
+        "accent": "#F8FAFC",
+        "banner": "#DC2626"
+      },
+      "unique_unit_id": "redcoat",
+      "hero_id": "hero_british"
     }
   ]
 }

@@ -206,7 +206,7 @@ func set_grid_visible(show_grid: bool) -> void:
 		_grid_lines.visible = show_grid
 
 
-func _place_model(rel: String, pos: Vector3, sc: float, rot_y_deg: float) -> Node3D:
+func _place_model(rel: String, pos: Vector3, sc: float, rot_y_deg: float, cast_sh: bool = false) -> Node3D:
 	var ps: PackedScene = GameData.get_kaykit(rel)
 	if ps == null:
 		return null
@@ -216,6 +216,8 @@ func _place_model(rel: String, pos: Vector3, sc: float, rot_y_deg: float) -> Nod
 	root.rotation_degrees = Vector3(0.0, rot_y_deg, 0.0)
 	root.scale = Vector3(sc, sc, sc)
 	root.add_child(inst)
+	if not cast_sh:
+		GameData.disable_shadows_recursive(root)
 	add_child(root)
 	return root
 

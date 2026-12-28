@@ -1,224 +1,2234 @@
 {
   "campaigns": [
     {
+      "id": "quest_haldighati",
+      "name": "QUEST 1: Battle of Haldighati (1576)",
+      "empire_id": "mughal",
+      "difficulty": "Medium",
+      "is_quest": true,
+      "defender_unit_id": "mughal_sowar",
+      "briefing": "Break the Mughal vanguard hill camp & command tent in the Aravalli pass!",
+      "loot": {
+        "food": 220,
+        "wood": 200,
+        "stone": 220,
+        "gold": 360
+      },
+      "buildings": [
+        {
+          "id": "keep",
+          "gx": 9,
+          "gy": 9
+        },
+        {
+          "id": "archer_tower",
+          "gx": 7,
+          "gy": 7
+        },
+        {
+          "id": "archer_tower",
+          "gx": 12,
+          "gy": 7
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 9,
+          "gy": 4
+        },
+        {
+          "id": "guard_house",
+          "gx": 8,
+          "gy": 12
+        },
+        {
+          "id": "guard_house",
+          "gx": 11,
+          "gy": 12
+        },
+        {
+          "id": "caltrop_trap",
+          "gx": 9,
+          "gy": 14
+        },
+        {
+          "id": "fire_trap",
+          "gx": 10,
+          "gy": 14
+        },
+        {
+          "id": "gold_mint",
+          "gx": 14,
+          "gy": 9
+        },
+        {
+          "id": "farm",
+          "gx": 4,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 9,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 10,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 13
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 13
+        },
+        {
+          "id": "gate",
+          "gx": 9,
+          "gy": 13
+        },
+        {
+          "id": "gate",
+          "gx": 10,
+          "gy": 13
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 13
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 13
+        }
+      ]
+    },
+    {
+      "id": "quest_panipat_1",
+      "name": "QUEST 2: Battle of Panipat (1526)",
+      "empire_id": "mughal",
+      "difficulty": "Hard",
+      "is_quest": true,
+      "defender_unit_id": "mughal_sowar",
+      "briefing": "Storm the artillery-ringed Mughal wagon laager guarded by cannons & fire traps!",
+      "loot": {
+        "food": 280,
+        "wood": 260,
+        "stone": 280,
+        "gold": 480
+      },
+      "buildings": [
+        {
+          "id": "keep",
+          "gx": 9,
+          "gy": 9
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 6,
+          "gy": 6
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 12,
+          "gy": 6
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 6,
+          "gy": 12
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 12,
+          "gy": 12
+        },
+        {
+          "id": "fire_tower",
+          "gx": 9,
+          "gy": 5
+        },
+        {
+          "id": "guard_house",
+          "gx": 8,
+          "gy": 9
+        },
+        {
+          "id": "guard_house",
+          "gx": 11,
+          "gy": 9
+        },
+        {
+          "id": "fire_trap",
+          "gx": 9,
+          "gy": 13
+        },
+        {
+          "id": "fire_trap",
+          "gx": 10,
+          "gy": 13
+        },
+        {
+          "id": "caltrop_trap",
+          "gx": 8,
+          "gy": 13
+        },
+        {
+          "id": "gold_mint",
+          "gx": 4,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 9,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 10,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 12
+        },
+        {
+          "id": "gate",
+          "gx": 9,
+          "gy": 12
+        },
+        {
+          "id": "gate",
+          "gx": 10,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 11
+        }
+      ]
+    },
+    {
+      "id": "quest_mughal_redfort",
+      "name": "QUEST 3: Mughal Imperial Qila",
+      "empire_id": "mughal",
+      "difficulty": "Master",
+      "is_quest": true,
+      "defender_unit_id": "mughal_sowar",
+      "briefing": "Breach the twin gates of the grand Badshahi stronghold & seize the treasury!",
+      "loot": {
+        "food": 360,
+        "wood": 340,
+        "stone": 380,
+        "gold": 620
+      },
+      "buildings": [
+        {
+          "id": "keep",
+          "gx": 9,
+          "gy": 9
+        },
+        {
+          "id": "fire_tower",
+          "gx": 7,
+          "gy": 7
+        },
+        {
+          "id": "fire_tower",
+          "gx": 12,
+          "gy": 7
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 9,
+          "gy": 4
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 9,
+          "gy": 14
+        },
+        {
+          "id": "archer_tower",
+          "gx": 5,
+          "gy": 9
+        },
+        {
+          "id": "archer_tower",
+          "gx": 14,
+          "gy": 9
+        },
+        {
+          "id": "guard_house",
+          "gx": 8,
+          "gy": 10
+        },
+        {
+          "id": "guard_house",
+          "gx": 11,
+          "gy": 8
+        },
+        {
+          "id": "caltrop_trap",
+          "gx": 9,
+          "gy": 13
+        },
+        {
+          "id": "fire_trap",
+          "gx": 10,
+          "gy": 13
+        },
+        {
+          "id": "gold_mint",
+          "gx": 14,
+          "gy": 5
+        },
+        {
+          "id": "gold_mint",
+          "gx": 4,
+          "gy": 13
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 9,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 10,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 12
+        },
+        {
+          "id": "gate",
+          "gx": 9,
+          "gy": 12
+        },
+        {
+          "id": "gate",
+          "gx": 10,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 11
+        }
+      ]
+    },
+    {
+      "id": "quest_plassey",
+      "name": "QUEST 4: Battle of Plassey (1757)",
+      "empire_id": "british",
+      "difficulty": "Hard",
+      "is_quest": true,
+      "defender_unit_id": "redcoat",
+      "briefing": "Charge the British colonial fort defended by Redcoat musket lines & cannons!",
+      "loot": {
+        "food": 300,
+        "wood": 300,
+        "stone": 300,
+        "gold": 520
+      },
+      "buildings": [
+        {
+          "id": "keep",
+          "gx": 9,
+          "gy": 9
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 6,
+          "gy": 6
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 13,
+          "gy": 6
+        },
+        {
+          "id": "archer_tower",
+          "gx": 6,
+          "gy": 13
+        },
+        {
+          "id": "archer_tower",
+          "gx": 13,
+          "gy": 13
+        },
+        {
+          "id": "guard_house",
+          "gx": 8,
+          "gy": 11
+        },
+        {
+          "id": "guard_house",
+          "gx": 11,
+          "gy": 11
+        },
+        {
+          "id": "fire_trap",
+          "gx": 9,
+          "gy": 13
+        },
+        {
+          "id": "caltrop_trap",
+          "gx": 10,
+          "gy": 13
+        },
+        {
+          "id": "gold_mint",
+          "gx": 4,
+          "gy": 9
+        },
+        {
+          "id": "quarry",
+          "gx": 14,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 9,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 10,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 12
+        },
+        {
+          "id": "gate",
+          "gx": 9,
+          "gy": 12
+        },
+        {
+          "id": "gate",
+          "gx": 10,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 11
+        }
+      ]
+    },
+    {
+      "id": "quest_british_bastion",
+      "name": "QUEST 5: British Fort William Bastion",
+      "empire_id": "british",
+      "difficulty": "Master",
+      "is_quest": true,
+      "defender_unit_id": "redcoat",
+      "briefing": "Overrun the heavy British star-fort packed with Redcoat garrisons & siege guns!",
+      "loot": {
+        "food": 380,
+        "wood": 380,
+        "stone": 400,
+        "gold": 680
+      },
+      "buildings": [
+        {
+          "id": "keep",
+          "gx": 9,
+          "gy": 9
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 5,
+          "gy": 5
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 13,
+          "gy": 5
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 5,
+          "gy": 13
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 13,
+          "gy": 13
+        },
+        {
+          "id": "fire_tower",
+          "gx": 9,
+          "gy": 4
+        },
+        {
+          "id": "fire_tower",
+          "gx": 9,
+          "gy": 14
+        },
+        {
+          "id": "guard_house",
+          "gx": 8,
+          "gy": 9
+        },
+        {
+          "id": "guard_house",
+          "gx": 11,
+          "gy": 9
+        },
+        {
+          "id": "fire_trap",
+          "gx": 9,
+          "gy": 12
+        },
+        {
+          "id": "caltrop_trap",
+          "gx": 10,
+          "gy": 12
+        },
+        {
+          "id": "gold_mint",
+          "gx": 15,
+          "gy": 9
+        },
+        {
+          "id": "gold_mint",
+          "gx": 3,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 9,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 10,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 11
+        },
+        {
+          "id": "gate",
+          "gx": 9,
+          "gy": 11
+        },
+        {
+          "id": "gate",
+          "gx": 10,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 10
+        }
+      ]
+    },
+    {
       "id": "camp_rajput_outpost",
-      "name": "1. Rajput Sandstone Outpost",
+      "name": "6. Rajput Sandstone Outpost",
       "empire_id": "rajput",
       "difficulty": "Easy",
-      "loot": { "food": 120, "wood": 120, "stone": 140, "gold": 180 },
+      "loot": {
+        "food": 120,
+        "wood": 120,
+        "stone": 140,
+        "gold": 180
+      },
       "buildings": [
-        { "id": "keep", "gx": 9, "gy": 9 },
-        { "id": "archer_tower", "gx": 7, "gy": 8 },
-        { "id": "archer_tower", "gx": 12, "gy": 11 },
-        { "id": "guard_house", "gx": 11, "gy": 9 },
-        { "id": "caltrop_trap", "gx": 9, "gy": 13 },
-        { "id": "fire_trap", "gx": 10, "gy": 13 },
-        { "id": "farm", "gx": 4, "gy": 11 },
-        { "id": "gold_mint", "gx": 13, "gy": 6 },
-        { "id": "wall", "gx": 7, "gy": 7 }, { "id": "wall", "gx": 8, "gy": 7 }, { "id": "wall", "gx": 9, "gy": 7 },
-        { "id": "wall", "gx": 10, "gy": 7 }, { "id": "wall", "gx": 11, "gy": 7 }, { "id": "wall", "gx": 12, "gy": 7 },
-        { "id": "wall", "gx": 7, "gy": 12 }, { "id": "wall", "gx": 8, "gy": 12 },
-        { "id": "gate", "gx": 9, "gy": 12 }, { "id": "gate", "gx": 10, "gy": 12 },
-        { "id": "wall", "gx": 11, "gy": 12 }, { "id": "wall", "gx": 12, "gy": 12 },
-        { "id": "wall", "gx": 7, "gy": 9 }, { "id": "wall", "gx": 7, "gy": 10 }, { "id": "wall", "gx": 7, "gy": 11 },
-        { "id": "wall", "gx": 12, "gy": 8 }, { "id": "wall", "gx": 12, "gy": 9 }, { "id": "wall", "gx": 12, "gy": 10 }
+        {
+          "id": "keep",
+          "gx": 9,
+          "gy": 9
+        },
+        {
+          "id": "archer_tower",
+          "gx": 7,
+          "gy": 8
+        },
+        {
+          "id": "archer_tower",
+          "gx": 12,
+          "gy": 11
+        },
+        {
+          "id": "guard_house",
+          "gx": 11,
+          "gy": 9
+        },
+        {
+          "id": "caltrop_trap",
+          "gx": 9,
+          "gy": 13
+        },
+        {
+          "id": "fire_trap",
+          "gx": 10,
+          "gy": 13
+        },
+        {
+          "id": "farm",
+          "gx": 4,
+          "gy": 11
+        },
+        {
+          "id": "gold_mint",
+          "gx": 13,
+          "gy": 6
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 9,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 10,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 12
+        },
+        {
+          "id": "gate",
+          "gx": 9,
+          "gy": 12
+        },
+        {
+          "id": "gate",
+          "gx": 10,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 10
+        }
       ]
     },
     {
       "id": "camp_gupta_golden",
-      "name": "2. Gupta Golden Citadel",
+      "name": "7. Gupta Golden Citadel",
       "empire_id": "gupta",
       "difficulty": "Medium",
-      "loot": { "food": 180, "wood": 160, "stone": 180, "gold": 320 },
+      "loot": {
+        "food": 180,
+        "wood": 160,
+        "stone": 180,
+        "gold": 320
+      },
       "buildings": [
-        { "id": "keep", "gx": 9, "gy": 9 },
-        { "id": "gold_mint", "gx": 5, "gy": 9 },
-        { "id": "gold_mint", "gx": 13, "gy": 9 },
-        { "id": "archer_tower", "gx": 8, "gy": 6 },
-        { "id": "archer_tower", "gx": 11, "gy": 6 },
-        { "id": "fire_tower", "gx": 9, "gy": 13 },
-        { "id": "cannon_tower", "gx": 9, "gy": 4 },
-        { "id": "guard_house", "gx": 7, "gy": 9 },
-        { "id": "guard_house", "gx": 12, "gy": 9 },
-        { "id": "caltrop_trap", "gx": 9, "gy": 12 },
-        { "id": "fire_trap", "gx": 10, "gy": 12 },
-        { "id": "wall", "gx": 7, "gy": 7 }, { "id": "wall", "gx": 8, "gy": 7 }, { "id": "wall", "gx": 9, "gy": 7 }, { "id": "wall", "gx": 10, "gy": 7 }, { "id": "wall", "gx": 11, "gy": 7 }, { "id": "wall", "gx": 12, "gy": 7 },
-        { "id": "wall", "gx": 7, "gy": 11 }, { "id": "wall", "gx": 8, "gy": 11 }, { "id": "gate", "gx": 9, "gy": 11 }, { "id": "gate", "gx": 10, "gy": 11 }, { "id": "wall", "gx": 11, "gy": 11 }, { "id": "wall", "gx": 12, "gy": 11 },
-        { "id": "wall", "gx": 7, "gy": 8 }, { "id": "wall", "gx": 7, "gy": 10 },
-        { "id": "wall", "gx": 12, "gy": 8 }, { "id": "wall", "gx": 12, "gy": 10 }
+        {
+          "id": "keep",
+          "gx": 9,
+          "gy": 9
+        },
+        {
+          "id": "gold_mint",
+          "gx": 5,
+          "gy": 9
+        },
+        {
+          "id": "gold_mint",
+          "gx": 13,
+          "gy": 9
+        },
+        {
+          "id": "archer_tower",
+          "gx": 8,
+          "gy": 6
+        },
+        {
+          "id": "archer_tower",
+          "gx": 11,
+          "gy": 6
+        },
+        {
+          "id": "fire_tower",
+          "gx": 9,
+          "gy": 13
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 9,
+          "gy": 4
+        },
+        {
+          "id": "guard_house",
+          "gx": 7,
+          "gy": 9
+        },
+        {
+          "id": "guard_house",
+          "gx": 12,
+          "gy": 9
+        },
+        {
+          "id": "caltrop_trap",
+          "gx": 9,
+          "gy": 12
+        },
+        {
+          "id": "fire_trap",
+          "gx": 10,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 9,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 10,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 11
+        },
+        {
+          "id": "gate",
+          "gx": 9,
+          "gy": 11
+        },
+        {
+          "id": "gate",
+          "gx": 10,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 10
+        }
       ]
     },
     {
       "id": "camp_maratha_gad",
-      "name": "3. Sahyadri Hill Fort",
+      "name": "8. Sahyadri Hill Fort",
       "empire_id": "maratha",
       "difficulty": "Medium",
-      "loot": { "food": 200, "wood": 220, "stone": 240, "gold": 280 },
+      "loot": {
+        "food": 200,
+        "wood": 220,
+        "stone": 240,
+        "gold": 280
+      },
       "buildings": [
-        { "id": "keep", "gx": 9, "gy": 9 },
-        { "id": "cannon_tower", "gx": 5, "gy": 5 },
-        { "id": "cannon_tower", "gx": 12, "gy": 12 },
-        { "id": "archer_tower", "gx": 12, "gy": 6 },
-        { "id": "archer_tower", "gx": 6, "gy": 12 },
-        { "id": "guard_house", "gx": 8, "gy": 11 },
-        { "id": "caltrop_trap", "gx": 9, "gy": 13 },
-        { "id": "fire_trap", "gx": 10, "gy": 13 },
-        { "id": "lumber_mill", "gx": 4, "gy": 9 },
-        { "id": "quarry", "gx": 14, "gy": 9 },
-        { "id": "wall", "gx": 7, "gy": 7 }, { "id": "wall", "gx": 8, "gy": 7 }, { "id": "wall", "gx": 9, "gy": 7 }, { "id": "wall", "gx": 10, "gy": 7 }, { "id": "wall", "gx": 11, "gy": 7 },
-        { "id": "wall", "gx": 7, "gy": 12 }, { "id": "wall", "gx": 8, "gy": 12 }, { "id": "gate", "gx": 9, "gy": 12 }, { "id": "gate", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 },
-        { "id": "wall", "gx": 7, "gy": 8 }, { "id": "wall", "gx": 7, "gy": 9 }, { "id": "wall", "gx": 7, "gy": 10 }, { "id": "wall", "gx": 7, "gy": 11 },
-        { "id": "wall", "gx": 11, "gy": 8 }, { "id": "wall", "gx": 11, "gy": 9 }, { "id": "wall", "gx": 11, "gy": 10 }, { "id": "wall", "gx": 11, "gy": 11 }
+        {
+          "id": "keep",
+          "gx": 9,
+          "gy": 9
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 5,
+          "gy": 5
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 12,
+          "gy": 12
+        },
+        {
+          "id": "archer_tower",
+          "gx": 12,
+          "gy": 6
+        },
+        {
+          "id": "archer_tower",
+          "gx": 6,
+          "gy": 12
+        },
+        {
+          "id": "guard_house",
+          "gx": 8,
+          "gy": 11
+        },
+        {
+          "id": "caltrop_trap",
+          "gx": 9,
+          "gy": 13
+        },
+        {
+          "id": "fire_trap",
+          "gx": 10,
+          "gy": 13
+        },
+        {
+          "id": "lumber_mill",
+          "gx": 4,
+          "gy": 9
+        },
+        {
+          "id": "quarry",
+          "gx": 14,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 9,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 10,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 12
+        },
+        {
+          "id": "gate",
+          "gx": 9,
+          "gy": 12
+        },
+        {
+          "id": "gate",
+          "gx": 10,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 11
+        }
       ]
     },
     {
       "id": "camp_kuru_fort",
-      "name": "4. Hastinapura Bastion",
+      "name": "9. Hastinapura Bastion",
       "empire_id": "kuru_indraprastha",
       "difficulty": "Hard",
-      "loot": { "food": 260, "wood": 260, "stone": 280, "gold": 360 },
+      "loot": {
+        "food": 260,
+        "wood": 260,
+        "stone": 280,
+        "gold": 360
+      },
       "buildings": [
-        { "id": "keep", "gx": 9, "gy": 9 },
-        { "id": "archer_tower", "gx": 8, "gy": 5 },
-        { "id": "archer_tower", "gx": 11, "gy": 5 },
-        { "id": "archer_tower", "gx": 8, "gy": 13 },
-        { "id": "archer_tower", "gx": 11, "gy": 13 },
-        { "id": "fire_tower", "gx": 6, "gy": 9 },
-        { "id": "fire_tower", "gx": 13, "gy": 9 },
-        { "id": "guard_house", "gx": 8, "gy": 8 },
-        { "id": "guard_house", "gx": 11, "gy": 10 },
-        { "id": "caltrop_trap", "gx": 9, "gy": 13 },
-        { "id": "fire_trap", "gx": 10, "gy": 13 },
-        { "id": "gold_mint", "gx": 14, "gy": 4 },
-        { "id": "farm", "gx": 4, "gy": 14 },
-        { "id": "wall", "gx": 6, "gy": 6 }, { "id": "wall", "gx": 7, "gy": 6 }, { "id": "wall", "gx": 8, "gy": 6 }, { "id": "wall", "gx": 9, "gy": 6 }, { "id": "wall", "gx": 10, "gy": 6 }, { "id": "wall", "gx": 11, "gy": 6 }, { "id": "wall", "gx": 12, "gy": 6 }, { "id": "wall", "gx": 13, "gy": 6 },
-        { "id": "wall", "gx": 6, "gy": 12 }, { "id": "wall", "gx": 7, "gy": 12 }, { "id": "wall", "gx": 8, "gy": 12 }, { "id": "gate", "gx": 9, "gy": 12 }, { "id": "gate", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 }, { "id": "wall", "gx": 12, "gy": 12 }, { "id": "wall", "gx": 13, "gy": 12 },
-        { "id": "wall", "gx": 6, "gy": 7 }, { "id": "wall", "gx": 6, "gy": 8 }, { "id": "wall", "gx": 6, "gy": 10 }, { "id": "wall", "gx": 6, "gy": 11 },
-        { "id": "wall", "gx": 13, "gy": 7 }, { "id": "wall", "gx": 13, "gy": 8 }, { "id": "wall", "gx": 13, "gy": 10 }, { "id": "wall", "gx": 13, "gy": 11 }
+        {
+          "id": "keep",
+          "gx": 9,
+          "gy": 9
+        },
+        {
+          "id": "archer_tower",
+          "gx": 8,
+          "gy": 5
+        },
+        {
+          "id": "archer_tower",
+          "gx": 11,
+          "gy": 5
+        },
+        {
+          "id": "archer_tower",
+          "gx": 8,
+          "gy": 13
+        },
+        {
+          "id": "archer_tower",
+          "gx": 11,
+          "gy": 13
+        },
+        {
+          "id": "fire_tower",
+          "gx": 6,
+          "gy": 9
+        },
+        {
+          "id": "fire_tower",
+          "gx": 13,
+          "gy": 9
+        },
+        {
+          "id": "guard_house",
+          "gx": 8,
+          "gy": 8
+        },
+        {
+          "id": "guard_house",
+          "gx": 11,
+          "gy": 10
+        },
+        {
+          "id": "caltrop_trap",
+          "gx": 9,
+          "gy": 13
+        },
+        {
+          "id": "fire_trap",
+          "gx": 10,
+          "gy": 13
+        },
+        {
+          "id": "gold_mint",
+          "gx": 14,
+          "gy": 4
+        },
+        {
+          "id": "farm",
+          "gx": 4,
+          "gy": 14
+        },
+        {
+          "id": "wall",
+          "gx": 6,
+          "gy": 6
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 6
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 6
+        },
+        {
+          "id": "wall",
+          "gx": 9,
+          "gy": 6
+        },
+        {
+          "id": "wall",
+          "gx": 10,
+          "gy": 6
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 6
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 6
+        },
+        {
+          "id": "wall",
+          "gx": 13,
+          "gy": 6
+        },
+        {
+          "id": "wall",
+          "gx": 6,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 12
+        },
+        {
+          "id": "gate",
+          "gx": 9,
+          "gy": 12
+        },
+        {
+          "id": "gate",
+          "gx": 10,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 13,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 6,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 6,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 6,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 6,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 13,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 13,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 13,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 13,
+          "gy": 11
+        }
       ]
     },
     {
       "id": "camp_byzantine_wall",
-      "name": "5. Byzantine Fire Wall",
+      "name": "10. Byzantine Fire Wall",
       "empire_id": "byzantine",
       "difficulty": "Hard",
-      "loot": { "food": 300, "wood": 300, "stone": 320, "gold": 480 },
+      "loot": {
+        "food": 300,
+        "wood": 300,
+        "stone": 320,
+        "gold": 480
+      },
       "buildings": [
-        { "id": "keep", "gx": 9, "gy": 9 },
-        { "id": "fire_tower", "gx": 7, "gy": 7 },
-        { "id": "fire_tower", "gx": 12, "gy": 7 },
-        { "id": "fire_tower", "gx": 7, "gy": 12 },
-        { "id": "fire_tower", "gx": 12, "gy": 12 },
-        { "id": "cannon_tower", "gx": 9, "gy": 4 },
-        { "id": "cannon_tower", "gx": 9, "gy": 13 },
-        { "id": "guard_house", "gx": 8, "gy": 10 },
-        { "id": "fire_trap", "gx": 9, "gy": 7 },
-        { "id": "fire_trap", "gx": 10, "gy": 11 },
-        { "id": "gold_mint", "gx": 4, "gy": 9 },
-        { "id": "gold_mint", "gx": 14, "gy": 9 },
-        { "id": "wall", "gx": 6, "gy": 8 }, { "id": "wall", "gx": 6, "gy": 9 }, { "id": "wall", "gx": 6, "gy": 10 }, { "id": "wall", "gx": 6, "gy": 11 },
-        { "id": "wall", "gx": 13, "gy": 8 }, { "id": "wall", "gx": 13, "gy": 9 }, { "id": "wall", "gx": 13, "gy": 10 }, { "id": "wall", "gx": 13, "gy": 11 },
-        { "id": "wall", "gx": 8, "gy": 6 }, { "id": "gate", "gx": 9, "gy": 6 }, { "id": "gate", "gx": 10, "gy": 6 }, { "id": "wall", "gx": 11, "gy": 6 },
-        { "id": "wall", "gx": 8, "gy": 12 }, { "id": "gate", "gx": 9, "gy": 12 }, { "id": "gate", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 }
+        {
+          "id": "keep",
+          "gx": 9,
+          "gy": 9
+        },
+        {
+          "id": "fire_tower",
+          "gx": 7,
+          "gy": 7
+        },
+        {
+          "id": "fire_tower",
+          "gx": 12,
+          "gy": 7
+        },
+        {
+          "id": "fire_tower",
+          "gx": 7,
+          "gy": 12
+        },
+        {
+          "id": "fire_tower",
+          "gx": 12,
+          "gy": 12
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 9,
+          "gy": 4
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 9,
+          "gy": 13
+        },
+        {
+          "id": "guard_house",
+          "gx": 8,
+          "gy": 10
+        },
+        {
+          "id": "fire_trap",
+          "gx": 9,
+          "gy": 7
+        },
+        {
+          "id": "fire_trap",
+          "gx": 10,
+          "gy": 11
+        },
+        {
+          "id": "gold_mint",
+          "gx": 4,
+          "gy": 9
+        },
+        {
+          "id": "gold_mint",
+          "gx": 14,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 6,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 6,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 6,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 6,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 13,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 13,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 13,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 13,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 6
+        },
+        {
+          "id": "gate",
+          "gx": 9,
+          "gy": 6
+        },
+        {
+          "id": "gate",
+          "gx": 10,
+          "gy": 6
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 6
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 12
+        },
+        {
+          "id": "gate",
+          "gx": 9,
+          "gy": 12
+        },
+        {
+          "id": "gate",
+          "gx": 10,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 12
+        }
       ]
     },
     {
       "id": "camp_vijayanagara",
-      "name": "6. Hampi Granite Citadel",
+      "name": "11. Hampi Granite Citadel",
       "empire_id": "vijayanagara",
       "difficulty": "Hard",
-      "loot": { "food": 280, "wood": 280, "stone": 380, "gold": 420 },
+      "loot": {
+        "food": 280,
+        "wood": 280,
+        "stone": 380,
+        "gold": 420
+      },
       "buildings": [
-        { "id": "keep", "gx": 9, "gy": 9 },
-        { "id": "quarry", "gx": 4, "gy": 8 },
-        { "id": "gold_mint", "gx": 13, "gy": 10 },
-        { "id": "cannon_tower", "gx": 9, "gy": 5 },
-        { "id": "archer_tower", "gx": 7, "gy": 6 },
-        { "id": "archer_tower", "gx": 12, "gy": 6 },
-        { "id": "fire_tower", "gx": 9, "gy": 13 },
-        { "id": "guard_house", "gx": 11, "gy": 9 },
-        { "id": "caltrop_trap", "gx": 9, "gy": 11 },
-        { "id": "fire_trap", "gx": 10, "gy": 11 },
-        { "id": "wall", "gx": 7, "gy": 7 }, { "id": "wall", "gx": 8, "gy": 7 }, { "id": "wall", "gx": 9, "gy": 7 }, { "id": "wall", "gx": 10, "gy": 7 }, { "id": "wall", "gx": 11, "gy": 7 }, { "id": "wall", "gx": 12, "gy": 7 },
-        { "id": "wall", "gx": 7, "gy": 12 }, { "id": "wall", "gx": 8, "gy": 12 }, { "id": "gate", "gx": 9, "gy": 12 }, { "id": "gate", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 }, { "id": "wall", "gx": 12, "gy": 12 },
-        { "id": "wall", "gx": 7, "gy": 8 }, { "id": "wall", "gx": 7, "gy": 9 }, { "id": "wall", "gx": 7, "gy": 10 }, { "id": "wall", "gx": 7, "gy": 11 },
-        { "id": "wall", "gx": 12, "gy": 8 }, { "id": "wall", "gx": 12, "gy": 9 }, { "id": "wall", "gx": 12, "gy": 10 }, { "id": "wall", "gx": 12, "gy": 11 }
+        {
+          "id": "keep",
+          "gx": 9,
+          "gy": 9
+        },
+        {
+          "id": "quarry",
+          "gx": 4,
+          "gy": 8
+        },
+        {
+          "id": "gold_mint",
+          "gx": 13,
+          "gy": 10
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 9,
+          "gy": 5
+        },
+        {
+          "id": "archer_tower",
+          "gx": 7,
+          "gy": 6
+        },
+        {
+          "id": "archer_tower",
+          "gx": 12,
+          "gy": 6
+        },
+        {
+          "id": "fire_tower",
+          "gx": 9,
+          "gy": 13
+        },
+        {
+          "id": "guard_house",
+          "gx": 11,
+          "gy": 9
+        },
+        {
+          "id": "caltrop_trap",
+          "gx": 9,
+          "gy": 11
+        },
+        {
+          "id": "fire_trap",
+          "gx": 10,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 9,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 10,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 12
+        },
+        {
+          "id": "gate",
+          "gx": 9,
+          "gy": 12
+        },
+        {
+          "id": "gate",
+          "gx": 10,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 11
+        }
       ]
     },
     {
       "id": "camp_mysore_rockets",
-      "name": "7. Srirangapatna Bastion",
+      "name": "12. Srirangapatna Bastion",
       "empire_id": "mysore",
       "difficulty": "Hard",
-      "loot": { "food": 260, "wood": 300, "stone": 300, "gold": 460 },
+      "loot": {
+        "food": 260,
+        "wood": 300,
+        "stone": 300,
+        "gold": 460
+      },
       "buildings": [
-        { "id": "keep", "gx": 9, "gy": 9 },
-        { "id": "cannon_tower", "gx": 6, "gy": 6 },
-        { "id": "cannon_tower", "gx": 12, "gy": 6 },
-        { "id": "cannon_tower", "gx": 6, "gy": 12 },
-        { "id": "cannon_tower", "gx": 12, "gy": 12 },
-        { "id": "fire_tower", "gx": 9, "gy": 5 },
-        { "id": "fire_tower", "gx": 9, "gy": 14 },
-        { "id": "guard_house", "gx": 8, "gy": 9 },
-        { "id": "fire_trap", "gx": 9, "gy": 12 },
-        { "id": "fire_trap", "gx": 10, "gy": 12 },
-        { "id": "gold_mint", "gx": 14, "gy": 9 },
-        { "id": "wall", "gx": 8, "gy": 8 }, { "id": "wall", "gx": 9, "gy": 8 }, { "id": "wall", "gx": 10, "gy": 8 }, { "id": "wall", "gx": 11, "gy": 8 },
-        { "id": "wall", "gx": 8, "gy": 11 }, { "id": "gate", "gx": 9, "gy": 11 }, { "id": "gate", "gx": 10, "gy": 11 }, { "id": "wall", "gx": 11, "gy": 11 }
+        {
+          "id": "keep",
+          "gx": 9,
+          "gy": 9
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 6,
+          "gy": 6
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 12,
+          "gy": 6
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 6,
+          "gy": 12
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 12,
+          "gy": 12
+        },
+        {
+          "id": "fire_tower",
+          "gx": 9,
+          "gy": 5
+        },
+        {
+          "id": "fire_tower",
+          "gx": 9,
+          "gy": 14
+        },
+        {
+          "id": "guard_house",
+          "gx": 8,
+          "gy": 9
+        },
+        {
+          "id": "fire_trap",
+          "gx": 9,
+          "gy": 12
+        },
+        {
+          "id": "fire_trap",
+          "gx": 10,
+          "gy": 12
+        },
+        {
+          "id": "gold_mint",
+          "gx": 14,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 9,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 10,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 11
+        },
+        {
+          "id": "gate",
+          "gx": 9,
+          "gy": 11
+        },
+        {
+          "id": "gate",
+          "gx": 10,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 11
+        }
       ]
     },
     {
       "id": "camp_roman_castrum",
-      "name": "8. Roman Imperial Castrum",
+      "name": "13. Roman Imperial Castrum",
       "empire_id": "roman",
       "difficulty": "Master",
-      "loot": { "food": 320, "wood": 320, "stone": 360, "gold": 520 },
+      "loot": {
+        "food": 320,
+        "wood": 320,
+        "stone": 360,
+        "gold": 520
+      },
       "buildings": [
-        { "id": "keep", "gx": 9, "gy": 9 },
-        { "id": "archer_tower", "gx": 6, "gy": 6 },
-        { "id": "archer_tower", "gx": 13, "gy": 6 },
-        { "id": "archer_tower", "gx": 6, "gy": 13 },
-        { "id": "archer_tower", "gx": 13, "gy": 13 },
-        { "id": "cannon_tower", "gx": 9, "gy": 4 },
-        { "id": "cannon_tower", "gx": 9, "gy": 14 },
-        { "id": "fire_tower", "gx": 5, "gy": 9 },
-        { "id": "fire_tower", "gx": 14, "gy": 9 },
-        { "id": "guard_house", "gx": 8, "gy": 10 },
-        { "id": "guard_house", "gx": 11, "gy": 8 },
-        { "id": "caltrop_trap", "gx": 9, "gy": 13 },
-        { "id": "fire_trap", "gx": 10, "gy": 13 },
-        { "id": "wall", "gx": 7, "gy": 7 }, { "id": "wall", "gx": 8, "gy": 7 }, { "id": "wall", "gx": 9, "gy": 7 }, { "id": "wall", "gx": 10, "gy": 7 }, { "id": "wall", "gx": 11, "gy": 7 }, { "id": "wall", "gx": 12, "gy": 7 },
-        { "id": "wall", "gx": 7, "gy": 12 }, { "id": "wall", "gx": 8, "gy": 12 }, { "id": "gate", "gx": 9, "gy": 12 }, { "id": "gate", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 }, { "id": "wall", "gx": 12, "gy": 12 },
-        { "id": "wall", "gx": 7, "gy": 8 }, { "id": "wall", "gx": 7, "gy": 9 }, { "id": "wall", "gx": 7, "gy": 10 }, { "id": "wall", "gx": 7, "gy": 11 },
-        { "id": "wall", "gx": 12, "gy": 8 }, { "id": "wall", "gx": 12, "gy": 9 }, { "id": "wall", "gx": 12, "gy": 10 }, { "id": "wall", "gx": 12, "gy": 11 }
+        {
+          "id": "keep",
+          "gx": 9,
+          "gy": 9
+        },
+        {
+          "id": "archer_tower",
+          "gx": 6,
+          "gy": 6
+        },
+        {
+          "id": "archer_tower",
+          "gx": 13,
+          "gy": 6
+        },
+        {
+          "id": "archer_tower",
+          "gx": 6,
+          "gy": 13
+        },
+        {
+          "id": "archer_tower",
+          "gx": 13,
+          "gy": 13
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 9,
+          "gy": 4
+        },
+        {
+          "id": "cannon_tower",
+          "gx": 9,
+          "gy": 14
+        },
+        {
+          "id": "fire_tower",
+          "gx": 5,
+          "gy": 9
+        },
+        {
+          "id": "fire_tower",
+          "gx": 14,
+          "gy": 9
+        },
+        {
+          "id": "guard_house",
+          "gx": 8,
+          "gy": 10
+        },
+        {
+          "id": "guard_house",
+          "gx": 11,
+          "gy": 8
+        },
+        {
+          "id": "caltrop_trap",
+          "gx": 9,
+          "gy": 13
+        },
+        {
+          "id": "fire_trap",
+          "gx": 10,
+          "gy": 13
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 9,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 10,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 12
+        },
+        {
+          "id": "gate",
+          "gx": 9,
+          "gy": 12
+        },
+        {
+          "id": "gate",
+          "gx": 10,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 11
+        }
       ]
     },
     {
       "id": "camp_himeji_pagoda",
-      "name": "9. Himeji Shogun Pagoda",
+      "name": "14. Himeji Shogun Pagoda",
       "empire_id": "japanese",
       "difficulty": "Master",
-      "loot": { "food": 360, "wood": 360, "stone": 380, "gold": 600 },
+      "loot": {
+        "food": 360,
+        "wood": 360,
+        "stone": 380,
+        "gold": 600
+      },
       "buildings": [
-        { "id": "keep", "gx": 9, "gy": 9 },
-        { "id": "fire_tower", "gx": 7, "gy": 7 },
-        { "id": "fire_tower", "gx": 12, "gy": 7 },
-        { "id": "fire_tower", "gx": 7, "gy": 12 },
-        { "id": "fire_tower", "gx": 12, "gy": 12 },
-        { "id": "archer_tower", "gx": 9, "gy": 5 },
-        { "id": "archer_tower", "gx": 10, "gy": 5 },
-        { "id": "archer_tower", "gx": 9, "gy": 14 },
-        { "id": "archer_tower", "gx": 10, "gy": 14 },
-        { "id": "guard_house", "gx": 8, "gy": 9 },
-        { "id": "guard_house", "gx": 11, "gy": 9 },
-        { "id": "caltrop_trap", "gx": 9, "gy": 13 },
-        { "id": "fire_trap", "gx": 10, "gy": 13 },
-        { "id": "gold_mint", "gx": 4, "gy": 9 },
-        { "id": "gold_mint", "gx": 14, "gy": 9 },
-        { "id": "wall", "gx": 8, "gy": 7 }, { "id": "wall", "gx": 9, "gy": 7 }, { "id": "wall", "gx": 10, "gy": 7 }, { "id": "wall", "gx": 11, "gy": 7 },
-        { "id": "wall", "gx": 8, "gy": 12 }, { "id": "gate", "gx": 9, "gy": 12 }, { "id": "gate", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 },
-        { "id": "wall", "gx": 7, "gy": 8 }, { "id": "wall", "gx": 7, "gy": 9 }, { "id": "wall", "gx": 7, "gy": 10 }, { "id": "wall", "gx": 7, "gy": 11 },
-        { "id": "wall", "gx": 12, "gy": 8 }, { "id": "wall", "gx": 12, "gy": 9 }, { "id": "wall", "gx": 12, "gy": 10 }, { "id": "wall", "gx": 12, "gy": 11 }
+        {
+          "id": "keep",
+          "gx": 9,
+          "gy": 9
+        },
+        {
+          "id": "fire_tower",
+          "gx": 7,
+          "gy": 7
+        },
+        {
+          "id": "fire_tower",
+          "gx": 12,
+          "gy": 7
+        },
+        {
+          "id": "fire_tower",
+          "gx": 7,
+          "gy": 12
+        },
+        {
+          "id": "fire_tower",
+          "gx": 12,
+          "gy": 12
+        },
+        {
+          "id": "archer_tower",
+          "gx": 9,
+          "gy": 5
+        },
+        {
+          "id": "archer_tower",
+          "gx": 10,
+          "gy": 5
+        },
+        {
+          "id": "archer_tower",
+          "gx": 9,
+          "gy": 14
+        },
+        {
+          "id": "archer_tower",
+          "gx": 10,
+          "gy": 14
+        },
+        {
+          "id": "guard_house",
+          "gx": 8,
+          "gy": 9
+        },
+        {
+          "id": "guard_house",
+          "gx": 11,
+          "gy": 9
+        },
+        {
+          "id": "caltrop_trap",
+          "gx": 9,
+          "gy": 13
+        },
+        {
+          "id": "fire_trap",
+          "gx": 10,
+          "gy": 13
+        },
+        {
+          "id": "gold_mint",
+          "gx": 4,
+          "gy": 9
+        },
+        {
+          "id": "gold_mint",
+          "gx": 14,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 9,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 10,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 7
+        },
+        {
+          "id": "wall",
+          "gx": 8,
+          "gy": 12
+        },
+        {
+          "id": "gate",
+          "gx": 9,
+          "gy": 12
+        },
+        {
+          "id": "gate",
+          "gx": 10,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 11,
+          "gy": 12
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 7,
+          "gy": 11
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 8
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 9
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 10
+        },
+        {
+          "id": "wall",
+          "gx": 12,
+          "gy": 11
+        }
       ]
     }
   ]

@@ -432,9 +432,15 @@ func _tick_defender(delta: float, eff_speed: float) -> bool:
 		if d <= attack_range + 0.35:
 			if _attack_timer <= 0.0:
 				_attack_timer = attack_cooldown
-				_play_clip("1H_Melee_Attack_Slice_Diagonal", minf(0.6, attack_cooldown * 0.85))
-				foe.take_damage(attack_damage)
-				Sfx.play("sword", 0.14, -14.0)
+				_play_clip("1H_Ranged_Shoot" if projectile_kind != "" else "1H_Melee_Attack_Slice_Diagonal", minf(0.6, attack_cooldown * 0.85))
+				if projectile_kind != "" and projectile_spawner.is_valid():
+					projectile_spawner.call(global_position + Vector3(0.0, 1.45, 0.0), foe, attack_damage, projectile_kind, 0.0, 1.0, enemy_unit_provider)
+					Sfx.play("cannon" if projectile_kind == "musket" else "arrow", 0.25, -14.0)
+				else:
+					foe.take_damage(attack_damage)
+					_lunge_timer = 0.24
+					_play_mount_clip("AnimalArmature|Attack_Headbutt", false)
+					Sfx.play("sword", 0.14, -14.0)
 			return false
 		return _move_along_astar(foe.grid_pos, null, delta, eff_speed)
 
