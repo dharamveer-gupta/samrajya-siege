@@ -188,27 +188,82 @@ func _draw() -> void:
 		shadow_poly[i] += Vector2(8.0, 4.0)
 	draw_colored_polygon(shadow_poly, Color(0, 0, 0, 0.24))
 
+	var sprite_key: String = ""
+	var draw_w: float = IsoMath.TILE_W * s * 1.15
+	var y_anchor: float = IsoMath.TILE_H * 0.45 * s
+	var tint: Color = Color.WHITE
 	match building_id:
 		"keep":
-			_draw_keep(wall_col, shade_col, roof_col, accent_col, banner_col)
+			if empire_id == "maratha" or empire_id == "ahom" or empire_id == "mysore":
+				sprite_key = "keep_maratha"
+			else:
+				sprite_key = "keep_gupta"
+			draw_w = IsoMath.TILE_W * s * 1.24
+			y_anchor = IsoMath.TILE_H * 0.52 * s
+			if empire_id == "rajput":
+				tint = Color(1.0, 0.84, 0.74)
+			elif empire_id == "byzantine":
+				tint = Color(0.95, 0.88, 1.0)
+			elif empire_id == "chola" or empire_id == "vijayanagara":
+				tint = Color(0.93, 0.92, 0.88)
+			elif empire_id == "japanese":
+				tint = Color(0.88, 0.93, 1.0)
+			elif empire_id == "persian":
+				tint = Color(0.86, 0.98, 1.0)
 		"wall":
-			_draw_wall(wall_col, shade_col)
+			sprite_key = "wall_fort"
+			draw_w = IsoMath.TILE_W * 1.18
+			y_anchor = IsoMath.TILE_H * 0.55
+			if empire_id == "maratha":
+				tint = Color(0.76, 0.74, 0.72)
+			elif empire_id == "rajput":
+				tint = Color(1.0, 0.82, 0.7)
 		"archer_tower":
-			_draw_archer_tower(wall_col, shade_col, roof_col, banner_col)
+			sprite_key = "tower_archer"
+			draw_w = IsoMath.TILE_W * 1.04
+			y_anchor = IsoMath.TILE_H * 0.55
 		"cannon_tower":
-			_draw_cannon_tower(wall_col, shade_col, accent_col)
+			sprite_key = "tower_cannon"
+			draw_w = IsoMath.TILE_W * s * 1.02
+			y_anchor = IsoMath.TILE_H * 0.48 * s
 		"fire_tower":
-			_draw_fire_tower(wall_col, shade_col, accent_col)
-		"farm":
-			_draw_farm(wall_col, shade_col)
-		"lumber_mill":
-			_draw_lumber_mill(wall_col, shade_col, roof_col)
-		"quarry":
-			_draw_quarry(wall_col, shade_col)
+			sprite_key = "tower_fire"
+			draw_w = IsoMath.TILE_W * 1.08
+			y_anchor = IsoMath.TILE_H * 0.55
 		"gold_mint":
-			_draw_gold_mint(wall_col, shade_col, roof_col)
-		_:
-			_draw_iso_box(s * 0.88, float(def.get("height", 30.0)), wall_col.lightened(0.15), wall_col, shade_col)
+			sprite_key = "gold_mint"
+			draw_w = IsoMath.TILE_W * s * 1.08
+			y_anchor = IsoMath.TILE_H * 0.48 * s
+
+	var tex: Texture2D = GameData.get_sprite(sprite_key) if sprite_key != "" else null
+	if tex != null:
+		if _flash_timer > 0.0:
+			tint = tint.lerp(Color(1.4, 1.4, 1.4, 1.0), 0.75)
+		var aspect: float = float(tex.get_height()) / maxf(1.0, float(tex.get_width()))
+		var draw_h: float = draw_w * aspect
+		draw_texture_rect(tex, Rect2(-draw_w * 0.5, y_anchor - draw_h, draw_w, draw_h), false, tint)
+	else:
+		match building_id:
+			"keep":
+				_draw_keep(wall_col, shade_col, roof_col, accent_col, banner_col)
+			"wall":
+				_draw_wall(wall_col, shade_col)
+			"archer_tower":
+				_draw_archer_tower(wall_col, shade_col, roof_col, banner_col)
+			"cannon_tower":
+				_draw_cannon_tower(wall_col, shade_col, accent_col)
+			"fire_tower":
+				_draw_fire_tower(wall_col, shade_col, accent_col)
+			"farm":
+				_draw_farm(wall_col, shade_col)
+			"lumber_mill":
+				_draw_lumber_mill(wall_col, shade_col, roof_col)
+			"quarry":
+				_draw_quarry(wall_col, shade_col)
+			"gold_mint":
+				_draw_gold_mint(wall_col, shade_col, roof_col)
+			_:
+				_draw_iso_box(s * 0.88, float(def.get("height", 30.0)), wall_col.lightened(0.15), wall_col, shade_col)
 
 	# Level pips for upgraded Base buildings
 	if level > 1:
@@ -219,7 +274,7 @@ func _draw() -> void:
 	# Floating HP bar when damaged
 	if hp < max_hp and is_alive():
 		var bar_w: float = 42.0 * minf(s, 1.8)
-		var bar_y: float = -float(def.get("height", 34.0)) - 22.0
+		var bar_y: float = -float(def.get("height", 34.0)) - (56.0 if building_id == "keep" else 34.0)
 		var ratio: float = clampf(hp / max_hp, 0.0, 1.0)
 		draw_rect(Rect2(-bar_w * 0.5, bar_y, bar_w, 6.0), Color(0, 0, 0, 0.72), true)
 		var hp_col: Color = Color("#22C55E") if ratio > 0.5 else (Color("#F59E0B") if ratio > 0.25 else Color("#EF4444"))

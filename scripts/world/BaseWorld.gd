@@ -227,24 +227,32 @@ func _draw() -> void:
 	var c_light: Color = GameData.get_empire_color(GameState.selected_empire_id, "ground_light", Color("#79A852"))
 	var c_dark: Color = GameData.get_empire_color(GameState.selected_empire_id, "ground_dark", Color("#6B9847"))
 
-	# Outer natural cliff skirt around the isometric island
-	var top: Vector2 = IsoMath.grid_to_world(0, 0)
-	var right: Vector2 = IsoMath.grid_to_world(IsoMath.GRID_SIZE, 0)
-	var bottom: Vector2 = IsoMath.grid_to_world(IsoMath.GRID_SIZE, IsoMath.GRID_SIZE)
-	var left: Vector2 = IsoMath.grid_to_world(0, IsoMath.GRID_SIZE)
-	draw_colored_polygon(PackedVector2Array([left, bottom, bottom + Vector2(0, 32), left + Vector2(0, 32)]), Color("#6E543A"))
-	draw_colored_polygon(PackedVector2Array([bottom, right, right + Vector2(0, 32), bottom + Vector2(0, 32)]), Color("#4F3B28"))
-
-	# 20x20 isometric checkerboard ground
-	for gy in range(IsoMath.GRID_SIZE):
-		for gx in range(IsoMath.GRID_SIZE):
-			var p0: Vector2 = IsoMath.grid_to_world(gx, gy)
-			var p1: Vector2 = IsoMath.grid_to_world(gx + 1, gy)
-			var p2: Vector2 = IsoMath.grid_to_world(gx + 1, gy + 1)
-			var p3: Vector2 = IsoMath.grid_to_world(gx, gy + 1)
-			var col: Color = c_light if (gx + gy) % 2 == 0 else c_dark
-			draw_colored_polygon(PackedVector2Array([p0, p1, p2, p3]), col)
-			draw_polyline(PackedVector2Array([p0, p1, p2]), Color(1, 1, 1, 0.08), 1.0)
+	var map_tex: Texture2D = GameData.get_sprite("map_terrain")
+	if map_tex != null:
+		var map_rect: Rect2 = Rect2(IsoMath.map_center_world() - Vector2(1080, 610), Vector2(2160, 1220))
+		draw_texture_rect(map_tex, map_rect, false, Color.WHITE)
+		for gy in range(IsoMath.GRID_SIZE):
+			for gx in range(IsoMath.GRID_SIZE):
+				var p0: Vector2 = IsoMath.grid_to_world(gx, gy)
+				var p1: Vector2 = IsoMath.grid_to_world(gx + 1, gy)
+				var p2: Vector2 = IsoMath.grid_to_world(gx + 1, gy + 1)
+				draw_polyline(PackedVector2Array([p0, p1, p2]), Color(1, 1, 1, 0.08), 1.0)
+	else:
+		# Outer natural cliff skirt around the isometric island
+		var right: Vector2 = IsoMath.grid_to_world(IsoMath.GRID_SIZE, 0)
+		var bottom: Vector2 = IsoMath.grid_to_world(IsoMath.GRID_SIZE, IsoMath.GRID_SIZE)
+		var left: Vector2 = IsoMath.grid_to_world(0, IsoMath.GRID_SIZE)
+		draw_colored_polygon(PackedVector2Array([left, bottom, bottom + Vector2(0, 32), left + Vector2(0, 32)]), Color("#6E543A"))
+		draw_colored_polygon(PackedVector2Array([bottom, right, right + Vector2(0, 32), bottom + Vector2(0, 32)]), Color("#4F3B28"))
+		for gy in range(IsoMath.GRID_SIZE):
+			for gx in range(IsoMath.GRID_SIZE):
+				var p0: Vector2 = IsoMath.grid_to_world(gx, gy)
+				var p1: Vector2 = IsoMath.grid_to_world(gx + 1, gy)
+				var p2: Vector2 = IsoMath.grid_to_world(gx + 1, gy + 1)
+				var p3: Vector2 = IsoMath.grid_to_world(gx, gy + 1)
+				var col: Color = c_light if (gx + gy) % 2 == 0 else c_dark
+				draw_colored_polygon(PackedVector2Array([p0, p1, p2, p3]), col)
+				draw_polyline(PackedVector2Array([p0, p1, p2]), Color(1, 1, 1, 0.08), 1.0)
 
 	# Placement ghost preview
 	if pending_build_id != "" and _hover_grid.x >= 0:

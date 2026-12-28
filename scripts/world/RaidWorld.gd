@@ -410,25 +410,40 @@ func _draw() -> void:
 	var c_light: Color = GameData.get_empire_color(enemy_empire_id, "ground_light", Color("#C8B078"))
 	var c_dark: Color = GameData.get_empire_color(enemy_empire_id, "ground_dark", Color("#B69C66"))
 
-	var right: Vector2 = IsoMath.grid_to_world(IsoMath.GRID_SIZE, 0)
-	var bottom: Vector2 = IsoMath.grid_to_world(IsoMath.GRID_SIZE, IsoMath.GRID_SIZE)
-	var left: Vector2 = IsoMath.grid_to_world(0, IsoMath.GRID_SIZE)
-	draw_colored_polygon(PackedVector2Array([left, bottom, bottom + Vector2(0, 32), left + Vector2(0, 32)]), Color("#6E543A"))
-	draw_colored_polygon(PackedVector2Array([bottom, right, right + Vector2(0, 32), bottom + Vector2(0, 32)]), Color("#4F3B28"))
-
 	var show_deploy: bool = _battle_active and selected_deploy_id != "" and int(remaining_deploys.get(selected_deploy_id, 0)) > 0
-
-	for gy in range(IsoMath.GRID_SIZE):
-		for gx in range(IsoMath.GRID_SIZE):
-			var p0: Vector2 = IsoMath.grid_to_world(gx, gy)
-			var p1: Vector2 = IsoMath.grid_to_world(gx + 1, gy)
-			var p2: Vector2 = IsoMath.grid_to_world(gx + 1, gy + 1)
-			var p3: Vector2 = IsoMath.grid_to_world(gx, gy + 1)
-			var col: Color = c_light if (gx + gy) % 2 == 0 else c_dark
-			draw_colored_polygon(PackedVector2Array([p0, p1, p2, p3]), col)
-			if show_deploy and _is_deploy_zone(Vector2(gx + 0.5, gy + 0.5)):
-				draw_colored_polygon(PackedVector2Array([p0, p1, p2, p3]), Color(0.22, 0.92, 0.38, 0.16))
-			draw_polyline(PackedVector2Array([p0, p1, p2]), Color(1, 1, 1, 0.06), 1.0)
+	var map_tex: Texture2D = GameData.get_sprite("map_terrain")
+	if map_tex != null:
+		var tint: Color = Color.WHITE
+		if enemy_empire_id == "rajput" or enemy_empire_id == "persian":
+			tint = Color(1.06, 0.96, 0.82)
+		var map_rect: Rect2 = Rect2(IsoMath.map_center_world() - Vector2(1080, 610), Vector2(2160, 1220))
+		draw_texture_rect(map_tex, map_rect, false, tint)
+		for gy in range(IsoMath.GRID_SIZE):
+			for gx in range(IsoMath.GRID_SIZE):
+				var p0: Vector2 = IsoMath.grid_to_world(gx, gy)
+				var p1: Vector2 = IsoMath.grid_to_world(gx + 1, gy)
+				var p2: Vector2 = IsoMath.grid_to_world(gx + 1, gy + 1)
+				var p3: Vector2 = IsoMath.grid_to_world(gx, gy + 1)
+				if show_deploy and _is_deploy_zone(Vector2(gx + 0.5, gy + 0.5)):
+					draw_colored_polygon(PackedVector2Array([p0, p1, p2, p3]), Color(0.22, 0.92, 0.38, 0.16))
+				draw_polyline(PackedVector2Array([p0, p1, p2]), Color(1, 1, 1, 0.06), 1.0)
+	else:
+		var right: Vector2 = IsoMath.grid_to_world(IsoMath.GRID_SIZE, 0)
+		var bottom: Vector2 = IsoMath.grid_to_world(IsoMath.GRID_SIZE, IsoMath.GRID_SIZE)
+		var left: Vector2 = IsoMath.grid_to_world(0, IsoMath.GRID_SIZE)
+		draw_colored_polygon(PackedVector2Array([left, bottom, bottom + Vector2(0, 32), left + Vector2(0, 32)]), Color("#6E543A"))
+		draw_colored_polygon(PackedVector2Array([bottom, right, right + Vector2(0, 32), bottom + Vector2(0, 32)]), Color("#4F3B28"))
+		for gy in range(IsoMath.GRID_SIZE):
+			for gx in range(IsoMath.GRID_SIZE):
+				var p0: Vector2 = IsoMath.grid_to_world(gx, gy)
+				var p1: Vector2 = IsoMath.grid_to_world(gx + 1, gy)
+				var p2: Vector2 = IsoMath.grid_to_world(gx + 1, gy + 1)
+				var p3: Vector2 = IsoMath.grid_to_world(gx, gy + 1)
+				var col: Color = c_light if (gx + gy) % 2 == 0 else c_dark
+				draw_colored_polygon(PackedVector2Array([p0, p1, p2, p3]), col)
+				if show_deploy and _is_deploy_zone(Vector2(gx + 0.5, gy + 0.5)):
+					draw_colored_polygon(PackedVector2Array([p0, p1, p2, p3]), Color(0.22, 0.92, 0.38, 0.16))
+				draw_polyline(PackedVector2Array([p0, p1, p2]), Color(1, 1, 1, 0.06), 1.0)
 
 	# Draw live glowing BLUE rally path while player drags (signature Castle Siege look!)
 	if _drawing_rally and _rally_points_grid.size() >= 2:

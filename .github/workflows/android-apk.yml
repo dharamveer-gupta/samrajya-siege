@@ -30,7 +30,14 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
           ANDROID_SDK="${ANDROID_HOME:-/usr/lib/android-sdk}"
-          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$ANDROID_SDK" "$KEYSTORE" > ~/.config/godot/editor_settings-4.3.tres
+          if [ -n "${JAVA_HOME:-}" ] && [ -d "$JAVA_HOME" ]; then
+            JAVA_SDK="$JAVA_HOME"
+          else
+            JAVA_SDK="$(dirname "$(dirname "$(readlink -f "$(which java)")")")"
+          fi
+          echo "Using ANDROID_SDK=$ANDROID_SDK"
+          echo "Using JAVA_SDK=$JAVA_SDK"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$ANDROID_SDK" "$JAVA_SDK" "$KEYSTORE" > ~/.config/godot/editor_settings-4.3.tres
 
       - name: Pre-heat Godot project cache
         run: godot --headless --import --quit

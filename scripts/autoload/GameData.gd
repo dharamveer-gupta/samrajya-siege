@@ -15,9 +15,38 @@ var units_by_id: Dictionary = {}
 var campaigns: Array = []
 var campaigns_by_id: Dictionary = {}
 
+var sprites: Dictionary = {}
+
 
 func _ready() -> void:
 	_load_all()
+	_load_sprites()
+
+
+func _load_sprites() -> void:
+	var paths: Dictionary = {
+		"map_terrain": "res://assets/sprites/map_terrain.jpg",
+		"keep_gupta": "res://assets/sprites/keep_gupta.png",
+		"keep_maratha": "res://assets/sprites/keep_maratha.png",
+		"tower_archer": "res://assets/sprites/tower_archer.png",
+		"tower_cannon": "res://assets/sprites/tower_cannon.png",
+		"tower_fire": "res://assets/sprites/tower_fire.png",
+		"wall_fort": "res://assets/sprites/wall_fort.png",
+		"gold_mint": "res://assets/sprites/gold_mint.png",
+		"unit_elephant": "res://assets/sprites/unit_elephant.png"
+	}
+	for k in paths.keys():
+		var p: String = str(paths[k])
+		if ResourceLoader.exists(p):
+			var tex = load(p)
+			if tex is Texture2D:
+				sprites[k] = tex
+
+
+func get_sprite(key: String) -> Texture2D:
+	if sprites.has(key):
+		return sprites[key] as Texture2D
+	return null
 
 
 func _load_all() -> void:

@@ -261,12 +261,20 @@ func _draw() -> void:
 	var dir_x: float = 1.0 if _facing_right else -1.0
 
 	if unit_id == "war_elephant":
-		# Iconic Gaja War Elephant silhouette
-		draw_circle(Vector2(0, -13 - bob * 0.5), 14.0, Color("#64748B"))
-		draw_circle(Vector2(dir_x * 11, -16 - bob * 0.5), 8.5, Color("#475569"))
-		draw_line(Vector2(dir_x * 15, -13), Vector2(dir_x * 23, -8), Color("#FEF9C3"), 3.2)  # ivory tusk
-		draw_rect(Rect2(-8, -28 - bob * 0.5, 16, 10), trim_col, true)  # golden howdah
-		draw_circle(Vector2(0, -30 - bob * 0.5), 4.0, Color("#DC2626"))
+		var el_tex: Texture2D = GameData.get_sprite("unit_elephant")
+		if el_tex != null:
+			var ew: float = 68.0
+			var eh: float = ew * float(el_tex.get_height()) / maxf(1.0, float(el_tex.get_width()))
+			var tint: Color = Color(1.4, 1.4, 1.4, 1.0) if _flash_timer > 0.0 else Color.WHITE
+			draw_set_transform(Vector2(0, -bob * 0.6), 0.0, Vector2(dir_x, 1.0))
+			draw_texture_rect(el_tex, Rect2(-ew * 0.5, -eh + 10.0, ew, eh), false, tint)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		else:
+			draw_circle(Vector2(0, -13 - bob * 0.5), 14.0, Color("#64748B"))
+			draw_circle(Vector2(dir_x * 11, -16 - bob * 0.5), 8.5, Color("#475569"))
+			draw_line(Vector2(dir_x * 15, -13), Vector2(dir_x * 23, -8), Color("#FEF9C3"), 3.2)
+			draw_rect(Rect2(-8, -28 - bob * 0.5, 16, 10), trim_col, true)
+			draw_circle(Vector2(0, -30 - bob * 0.5), 4.0, Color("#DC2626"))
 	elif unit_id == "ratha_chariot":
 		# Mahabharata Ratha war chariot
 		draw_circle(Vector2(-8, -4), 5.5, Color("#78350F"))
@@ -279,16 +287,42 @@ func _draw() -> void:
 		draw_line(Vector2(-4, -15), Vector2(dir_x * 13, -24), Color("#FBBF24"), 4.0)
 		draw_line(Vector2(0, -12), Vector2(dir_x * 15, -20), Color("#F97316"), 4.0)
 	else:
-		# Classic readable troop/hero body + head + weapon glint
-		draw_circle(Vector2(0, -r * 0.9 - bob), r * 0.88, base_col)
-		draw_circle(Vector2(0, -r * 1.9 - bob), r * 0.52, Color("#FDE68A") if is_hero else Color("#E5C29F"))
-		draw_arc(Vector2(0, -r * 0.9 - bob), r * 0.88, 0.0, TAU, 16, trim_col, 1.8)
-		# Weapon / shield indicator
-		draw_line(Vector2(dir_x * r * 0.5, -r - bob), Vector2(dir_x * (r + 8.0), -r * 1.65 - bob), trim_col, 2.6)
-		if is_hero:
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(-5, -r * 2.4 - bob), Vector2(0, -r * 3.1 - bob), Vector2(5, -r * 2.4 - bob)
-			]), Color("#FACC15"))
+		var leg_swing: float = sin(_anim_time * 12.0) * 3.0
+		var role: String = str(def.get("role", "melee"))
+		if role == "cavalry" or (is_hero and unit_id != "hero_indraprastha"):
+			# Mounted royal warhorse + armored rider + flowing cape
+			draw_line(Vector2(-7, -2 - leg_swing * 0.4), Vector2(-9, 3), Color("#4A3520"), 2.6)
+			draw_line(Vector2(6, -2 + leg_swing * 0.4), Vector2(9, 3), Color("#4A3520"), 2.6)
+			draw_line(Vector2(-3, -2 + leg_swing * 0.4), Vector2(-4, 3), Color("#3B2818"), 2.4)
+			draw_line(Vector2(10, -2 - leg_swing * 0.4), Vector2(12, 3), Color("#3B2818"), 2.4)
+			# Horse body & barding
+			draw_colored_polygon(PackedVector2Array([Vector2(-12, -11), Vector2(11, -12), Vector2(13, -4), Vector2(-11, -4)]), Color("#6D4C41") if not is_hero else Color("#F5F0E6"))
+			draw_colored_polygon(PackedVector2Array([Vector2(-10, -11), Vector2(6, -11), Vector2(7, -3), Vector2(-9, -3)]), base_col)
+			# Horse neck & head
+			draw_colored_polygon(PackedVector2Array([Vector2(dir_x * 6, -11), Vector2(dir_x * 13, -21), Vector2(dir_x * 19, -15), Vector2(dir_x * 11, -7)]), Color("#5D4037") if not is_hero else Color("#E5DDD0"))
+			# Rider cape fluttering behind
+			draw_colored_polygon(PackedVector2Array([Vector2(-dir_x * 3, -22 - bob), Vector2(-dir_x * 15, -13 - bob), Vector2(-dir_x * 12, -8 - bob), Vector2(-dir_x * 2, -14 - bob)]), trim_col.darkened(0.1))
+			# Rider torso + armored helmet + plume
+			draw_rect(Rect2(-4.5, -24 - bob, 9, 12), base_col.lightened(0.08), true)
+			draw_circle(Vector2(0, -27 - bob), 4.8, Color("#E5C29F"))
+			draw_colored_polygon(PackedVector2Array([Vector2(-5.5, -28 - bob), Vector2(0, -35 - bob), Vector2(5.5, -28 - bob)]), trim_col)
+			draw_line(Vector2(dir_x * 4, -18 - bob), Vector2(dir_x * 16, -29 - bob), Color("#E5E7EB"), 2.4)
+			if is_hero:
+				draw_circle(Vector2(0, -36 - bob), 2.5, Color("#DC2626"))
+		else:
+			# Layered foot warrior: animated boots, armored tunic, helmet, dhal shield / curved bow
+			draw_line(Vector2(-3, -6 - bob * 0.3), Vector2(-3.5 - leg_swing * 0.4, 2), Color("#3E2723"), 2.6)
+			draw_line(Vector2(3, -6 - bob * 0.3), Vector2(3.5 + leg_swing * 0.4, 2), Color("#3E2723"), 2.6)
+			draw_colored_polygon(PackedVector2Array([Vector2(-6.5, -5 - bob), Vector2(6.5, -5 - bob), Vector2(5, -17 - bob), Vector2(-5, -17 - bob)]), base_col)
+			draw_rect(Rect2(-5.5, -13 - bob, 11, 2.5), trim_col, true)
+			draw_circle(Vector2(0, -20.5 - bob), 4.6, Color("#E5C29F"))
+			draw_colored_polygon(PackedVector2Array([Vector2(-5, -21 - bob), Vector2(0, -27 - bob), Vector2(5, -21 - bob)]), Color("#CBD5E1") if role == "melee" else trim_col)
+			if role == "ranged":
+				draw_arc(Vector2(dir_x * 6, -13 - bob), 7.5, -1.1 if dir_x > 0 else PI - 1.1, 1.1 if dir_x > 0 else PI + 1.1, 10, Color("#92400E"), 2.2)
+			else:
+				draw_circle(Vector2(-dir_x * 6.5, -12 - bob), 5.2, trim_col.darkened(0.25))
+				draw_arc(Vector2(-dir_x * 6.5, -12 - bob), 5.2, 0.0, TAU, 12, Color("#FEF08A"), 1.2)
+				draw_line(Vector2(dir_x * 5, -12 - bob), Vector2(dir_x * 13, -24 - bob), Color("#E2E8F0"), 2.4)
 
 	# HP bar when damaged
 	if hp < max_hp:
