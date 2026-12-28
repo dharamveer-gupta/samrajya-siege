@@ -1,7 +1,7 @@
 extends Node
 
-## Loads empires, buildings, units, heroes, and campaign castles from res://data/*.json.
-## Adding a new historical kingdom is as easy as adding an entry in empires.json!
+## Loads empires, buildings, units, heroes, and campaigns from res://data/*.json.
+## Also auto-detects drop-in 3D GLB/GLTF models placed in res://assets/models/!
 
 var empires: Array = []
 var empires_by_id: Dictionary = {}
@@ -15,38 +15,11 @@ var units_by_id: Dictionary = {}
 var campaigns: Array = []
 var campaigns_by_id: Dictionary = {}
 
-var sprites: Dictionary = {}
+var _model_cache: Dictionary = {}
 
 
 func _ready() -> void:
 	_load_all()
-	_load_sprites()
-
-
-func _load_sprites() -> void:
-	var paths: Dictionary = {
-		"map_terrain": "res://assets/sprites/map_terrain.jpg",
-		"keep_gupta": "res://assets/sprites/keep_gupta.png",
-		"keep_maratha": "res://assets/sprites/keep_maratha.png",
-		"tower_archer": "res://assets/sprites/tower_archer.png",
-		"tower_cannon": "res://assets/sprites/tower_cannon.png",
-		"tower_fire": "res://assets/sprites/tower_fire.png",
-		"wall_fort": "res://assets/sprites/wall_fort.png",
-		"gold_mint": "res://assets/sprites/gold_mint.png",
-		"unit_elephant": "res://assets/sprites/unit_elephant.png"
-	}
-	for k in paths.keys():
-		var p: String = str(paths[k])
-		if ResourceLoader.exists(p):
-			var tex = load(p)
-			if tex is Texture2D:
-				sprites[k] = tex
-
-
-func get_sprite(key: String) -> Texture2D:
-	if sprites.has(key):
-		return sprites[key] as Texture2D
-	return null
 
 
 func _load_all() -> void:
@@ -107,3 +80,19 @@ func get_empire_color(empire_id: String, key: String, fallback: Color = Color.WH
 	if colors.has(key):
 		return Color.html(str(colors[key]))
 	return fallback
+
+
+## Drop-in 3D GLB/GLTF loader! Place any rigged model in res://assets/models/<name>.glb
+## and it automatically replaces the built-in 3D mesh with ZERO code edits.
+func get_model_scene(model_key: String) -> PackedScene:
+	if _model_cache.has(model_key):
+		return _model_cache[model_key] as PackedScene
+	for ext in ["glb", "gltf"]:
+		var path: String = "res://assets/models/%s.%s" % [model_key, ext]
+		if ResourceLoader.exists(path):
+			var res = load(path)
+			if res is PackedScene:
+				_model_cache[model_key] = res
+				return res
+	_model_cache[model_key] = null
+	return null

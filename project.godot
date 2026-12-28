@@ -1,18 +1,17 @@
 ; Engine configuration file.
-; Samrajya Siege - A 2.5D Isometric Castle Siege game for Android (Godot 4)
+; Samrajya Siege 3D - True 3D Castle Siege strategy game for Android (Godot 4.3)
 
 config_version=5
 
 [application]
 
 config/name="Samrajya Siege"
-config/description="2.5D Isometric Castle Siege strategy game featuring Bharat (Mahabharata to 1900s) and Worldwide Empires."
+config/description="True 3D Castle Siege strategy game featuring Bharat (Mahabharata to 1900s, incl. Gupta Golden Bird) and Worldwide Empires."
 run/main_scene="res://scenes/Main.tscn"
-config/features=PackedStringArray("4.2", "Mobile")
+config/features=PackedStringArray("4.3", "Mobile")
 
 [autoload]
 
-IsoMath="*res://scripts/autoload/IsoMath.gd"
 GameData="*res://scripts/autoload/GameData.gd"
 GameState="*res://scripts/autoload/GameState.gd"
 
@@ -34,4 +33,6 @@ pointing/emulate_mouse_from_touch=true
 
 renderer/rendering_method="mobile"
 textures/vram_compression/import_etc2_astc=true
-environment/defaults/default_clear_color=Color(0.22, 0.34, 0.18, 1)
+anti_aliasing/quality/msaa_3d=1
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2

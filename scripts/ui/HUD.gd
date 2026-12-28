@@ -16,6 +16,8 @@ signal deploy_unit_pressed(unit_id: String)
 signal hero_ability_pressed
 signal retreat_pressed
 signal return_to_base_pressed
+signal rotate_left_pressed
+signal rotate_right_pressed
 
 var _menu_overlay: PanelContainer
 var _base_root: Control
@@ -76,7 +78,7 @@ func _make_button(text: String, bg: Color = Color("#3E2C1E"), border: Color = Co
 func _build_menu_ui() -> void:
 	_menu_overlay = PanelContainer.new()
 	_menu_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_menu_overlay.add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.06, 0.04, 0.88), Color("#D4AF37"), 0, 0))
+	_menu_overlay.add_theme_stylebox_override("panel", _make_panel_style(Color(0.06, 0.05, 0.03, 0.56), Color("#D4AF37"), 0, 0))
 	add_child(_menu_overlay)
 
 	var scroll: ScrollContainer = ScrollContainer.new()
@@ -172,6 +174,14 @@ func _build_base_ui() -> void:
 	_res_label.add_theme_font_size_override("font_size", 15)
 	_res_label.add_theme_color_override("font_color", Color("#FEF3C7"))
 	th.add_child(_res_label)
+
+	var rot_l: Button = _make_button("⟲", Color("#2F2217"), Color("#D4AF37"), 42, 36)
+	rot_l.pressed.connect(func(): emit_signal("rotate_left_pressed"))
+	th.add_child(rot_l)
+
+	var rot_r: Button = _make_button("⟳", Color("#2F2217"), Color("#D4AF37"), 42, 36)
+	rot_r.pressed.connect(func(): emit_signal("rotate_right_pressed"))
+	th.add_child(rot_r)
 
 	var emp_btn: Button = _make_button("Empires", Color("#3E2C1E"), Color("#D4AF37"), 96, 36)
 	emp_btn.pressed.connect(func(): emit_signal("switch_empire_pressed"))
@@ -273,6 +283,14 @@ func _build_raid_ui() -> void:
 	_raid_stars_label.add_theme_font_size_override("font_size", 18)
 	_raid_stars_label.add_theme_color_override("font_color", Color("#FACC15"))
 	th.add_child(_raid_stars_label)
+
+	var rrot_l: Button = _make_button("⟲", Color("#2F2217"), Color("#D4AF37"), 42, 36)
+	rrot_l.pressed.connect(func(): emit_signal("rotate_left_pressed"))
+	th.add_child(rrot_l)
+
+	var rrot_r: Button = _make_button("⟳", Color("#2F2217"), Color("#D4AF37"), 42, 36)
+	rrot_r.pressed.connect(func(): emit_signal("rotate_right_pressed"))
+	th.add_child(rrot_r)
 
 	var ret_btn: Button = _make_button("End Raid", Color("#7F1D1D"), Color("#FCA5A5"), 100, 36)
 	ret_btn.pressed.connect(func(): emit_signal("retreat_pressed"))
@@ -483,12 +501,12 @@ func refresh_base_resources() -> void:
 	]
 
 
-func update_selected_building(b: IsoBuilding) -> void:
+func update_selected_building(b: Node) -> void:
 	if not is_instance_valid(b):
 		_selected_panel.visible = false
 		return
 	_selected_panel.visible = true
-	_selected_label.text = "%s (Lv %d)\nHP: %d" % [str(b.def.get("name", "Building")), b.level, int(b.max_hp)]
+	_selected_label.text = "%s (Lv %d)\nHP: %d" % [str(b.def.get("name", "Building")), int(b.level), int(b.max_hp)]
 
 
 var _last_deploy_sig: String = ""
