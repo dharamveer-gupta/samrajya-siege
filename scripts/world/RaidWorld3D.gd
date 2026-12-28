@@ -1,11 +1,13 @@
 class_name RaidWorld3D
 extends Node3D
 
-## True 3D Tactical Raid Battle replicating Age of Empires: Castle Siege:
-## - Sunlit 3D valley with auto-connecting enemy fortress walls
-## - Outer-border glowing deploy zone
-## - Signature glowing SKY-BLUE 3D RIBBON & ARROWHEAD rally path draped over the terrain!
-## - Hero active ability shockwave VFX, rubble destruction, 3-minute timer & 3-star loop!
+## True 3D Tactical Raid Battle replicating Age of Empires: Castle Siege physics & flow:
+## - Weighted A* pathfinding & solid wall/gate blocking via NavGrid3D
+## - Dynamic breach re-pathing: smash a wall/gate and squads flood right through!
+## - Guard House & Keep patrolling defender garrisons fighting unit-vs-unit
+## - Hidden Caltrop & Agni Mine Traps
+## - Clean touch controls: tap border ALWAYS deploys, drag from troops ALWAYS draws blue rally arrow!
+## - War horns, sword/bow/cannon/collapse SFX & 3-star victory loop
 
 signal raid_hud_updated(info: Dictionary)
 signal raid_finished(result: Dictionary)
@@ -26,9 +28,11 @@ var _fx_layer: Node3D
 var _deploy_overlay: MeshInstance3D
 var _rally_mesh: MeshInstance3D
 var _rally_arrow_tip: MeshInstance3D
+var _nav_grid: NavGrid3D = NavGrid3D.new()
 
 var _buildings: Array = []
-var _units: Array = []
+var _attackers: Array = []
+var _defenders: Array = []
 var _initial_building_count: int = 0
 var _destroyed_count: int = 0
 var _keep_destroyed: bool = false
@@ -36,13 +40,15 @@ var _time_left: float = RAID_DURATION
 var _battle_active: bool = false
 var _camera: SiegeCamera3D
 
-var _dragging_pan: bool = false
+var _press_screen: Vector2 = Vector2.ZERO
+var _press_grid: Vector2 = Vector2.ZERO
+var _pressed_active: bool = false
+var _drag_moved: bool = false
+var _started_on_troops: bool = false
 var _drawing_rally: bool = false
 var _rally_units: Array = []
 var _rally_points_grid: Array = []
 var _rally_visual_timer: float = 0.0
-var _press_screen: Vector2 = Vector2.ZERO
-var _drag_moved: bool = false
 var _last_hud_sec: int = -1
 var _last_hero_cd_sec: int = -2
 
@@ -134,17 +140,37 @@ func start_campaign(campaign_id: String) -> void:
 	_last_hud_sec = -1
 	_last_hero_cd_sec = -2
 
+	var scored_buildings: int = 0
+	var guard_spawns: Array = []
 	for entry in campaign_def.get("buildings", []):
 		var b: Building3D = Building3D.new()
 		_entities.add_child(b)
 		b.vfx_parent = _fx_layer
 		b.setup(str(entry["id"]), int(entry["gx"]), int(entry["gy"]), enemy_empire_id, 1, true)
-		b.unit_provider = Callable(self, "_get_live_units")
+		b.unit_provider = Callable(self, "_get_live_attackers")
 		b.projectile_spawner = Callable(self, "_spawn_projectile")
+		if is_instance_valid(_camera):
+			b.on_shake = Callable(_camera, "add_shake")
 		b.destroyed.connect(_on_building_destroyed)
 		_buildings.append(b)
-	_initial_building_count = maxi(1, _buildings.size())
+		if not b.is_trap():
+			scored_buildings += 1
+		if b.building_id == "guard_house":
+			guard_spawns.append({"pos": b.get_grid_center(), "count": int(b.def.get("garrison_count", 3))})
+		elif b.building_id == "keep":
+			guard_spawns.append({"pos": b.get_grid_center() + Vector2(0.0, 1.5), "count": 2})
+
+	_initial_building_count = maxi(1, scored_buildings)
 	_refresh_all_walls()
+	_nav_grid.rebuild(_buildings)
+
+	# Spawn patrolling garrison defenders after nav_grid is ready!
+	for gs in guard_spawns:
+		var base_p: Vector2 = gs["pos"] as Vector2
+		var cnt: int = int(gs["count"])
+		for i in range(cnt):
+			var sp: Vector2 = _find_open_spawn_near(base_p, 1.2)
+			_spawn_defender(sp)
 
 	var emp: Dictionary = GameData.get_empire(GameState.selected_empire_id)
 	var unique_id: String = str(emp.get("unique_unit_id", "gupta_lancer"))
@@ -159,13 +185,39 @@ func start_campaign(campaign_id: String) -> void:
 	}
 	selected_deploy_id = "swordsman"
 	_deploy_overlay.visible = true
+	Sfx.play("horn", 0.03, -6.0)
 	_emit_hud()
+
+
+func _find_open_spawn_near(center: Vector2, spread: float) -> Vector2:
+	for _attempt in range(12):
+		var cand: Vector2 = Vector2(
+			clampf(center.x + randf_range(-spread, spread), 0.5, float(TerrainBuilder3D.GRID_SIZE) - 0.5),
+			clampf(center.y + randf_range(-spread, spread), 0.5, float(TerrainBuilder3D.GRID_SIZE) - 0.5)
+		)
+		if _nav_grid.is_walkable_for(int(floorf(cand.x)), int(floorf(cand.y)), true):
+			return cand
+	return center + Vector2(0.0, 1.8)
+
+
+func _spawn_defender(grid_p: Vector2) -> void:
+	var u: Unit3D = Unit3D.new()
+	_entities.add_child(u)
+	u.vfx_parent = _fx_layer
+	u.nav_grid = _nav_grid
+	u.setup("swordsman", grid_p, enemy_empire_id, "defender")
+	u.building_provider = Callable(self, "_get_live_buildings")
+	u.unit_provider = Callable(self, "_get_live_defenders")
+	u.enemy_unit_provider = Callable(self, "_get_live_attackers")
+	u.projectile_spawner = Callable(self, "_spawn_projectile")
+	u.died.connect(_on_defender_died)
+	_defenders.append(u)
 
 
 func _refresh_all_walls() -> void:
 	var wall_cells: Dictionary = {}
 	for b in _buildings:
-		if is_instance_valid(b) and b.building_id == "wall":
+		if is_instance_valid(b) and (b.building_id == "wall" or b.building_id == "gate"):
 			wall_cells[Vector2i(b.gx, b.gy)] = b
 	for cell in wall_cells.keys():
 		var c: Vector2i = cell
@@ -182,10 +234,14 @@ func _clear_world() -> void:
 		if is_instance_valid(b):
 			b.queue_free()
 	_buildings.clear()
-	for u in _units:
+	for u in _attackers:
 		if is_instance_valid(u):
 			u.queue_free()
-	_units.clear()
+	_attackers.clear()
+	for d in _defenders:
+		if is_instance_valid(d):
+			d.queue_free()
+	_defenders.clear()
 	for c in _fx_layer.get_children():
 		c.queue_free()
 	_rally_mesh.mesh = null
@@ -219,18 +275,26 @@ func retreat_raid() -> void:
 		_finish_raid()
 
 
-func _get_live_units() -> Array:
+func _get_live_attackers() -> Array:
 	var out: Array = []
-	for u in _units:
+	for u in _attackers:
 		if is_instance_valid(u) and u.is_alive():
 			out.append(u)
+	return out
+
+
+func _get_live_defenders() -> Array:
+	var out: Array = []
+	for d in _defenders:
+		if is_instance_valid(d) and d.is_alive():
+			out.append(d)
 	return out
 
 
 func _get_live_buildings() -> Array:
 	var out: Array = []
 	for b in _buildings:
-		if is_instance_valid(b) and b.is_alive():
+		if is_instance_valid(b) and b.is_alive() and not b.is_trap():
 			out.append(b)
 	return out
 
@@ -242,24 +306,43 @@ func _spawn_projectile(start_pos: Vector3, target: Node3D, dmg: float, kind: Str
 
 
 func _on_building_destroyed(b: Building3D) -> void:
-	_destroyed_count += 1
+	if not b.is_trap():
+		_destroyed_count += 1
+	# Rebuild A* NavGrid immediately so attackers rush right through the new breach!
+	_nav_grid.rebuild(_buildings)
+	for u in _attackers:
+		if is_instance_valid(u) and u.is_alive():
+			u.invalidate_path()
+	for d in _defenders:
+		if is_instance_valid(d) and d.is_alive():
+			d.invalidate_path()
+
 	if b.building_id == "keep":
 		_keep_destroyed = true
 		if is_instance_valid(_camera):
 			_camera.add_shake(1.1, 0.45)
 		emit_signal("toast_message", "ROYAL KEEP DESTROYED! +1 Star")
+	elif b.building_id == "wall" or b.building_id == "gate":
+		emit_signal("toast_message", "Wall breached! Troops charging through!")
+		if is_instance_valid(_camera):
+			_camera.add_shake(0.35, 0.16)
 	elif is_instance_valid(_camera):
 		_camera.add_shake(0.32, 0.14)
+
 	if _battle_active and _destroyed_count >= _initial_building_count:
 		_finish_raid()
 	_emit_hud()
 
 
-func _on_unit_died(u: Unit3D) -> void:
-	_units.erase(u)
+func _on_attacker_died(u: Unit3D) -> void:
+	_attackers.erase(u)
 	if u == deployed_hero:
 		deployed_hero = null
 	_emit_hud()
+
+
+func _on_defender_died(d: Unit3D) -> void:
+	_defenders.erase(d)
 
 
 func _get_destruction_pct() -> int:
@@ -295,6 +378,7 @@ func _finish_raid() -> void:
 	var lg: float = floorf(float(base_loot.get("gold", 120)) * mult)
 	GameState.add_resources(lf, lw, ls, lg, false)
 	GameState.record_campaign_stars(str(campaign_def.get("id", "")), stars)
+	Sfx.play("victory" if stars > 0 else "defeat", 0.0, -5.0)
 	emit_signal("raid_finished", {
 		"campaign_name": str(campaign_def.get("name", "Raid")),
 		"stars": stars,
@@ -307,7 +391,7 @@ func _finish_raid() -> void:
 
 
 func _process(delta: float) -> void:
-	if not visible:
+	if not visible or GameState.mode != "RAID":
 		return
 	if _rally_visual_timer > 0.0 and not _drawing_rally:
 		_rally_visual_timer = maxf(0.0, _rally_visual_timer - delta)
@@ -317,7 +401,7 @@ func _process(delta: float) -> void:
 	if not _battle_active:
 		return
 	_time_left = maxf(0.0, _time_left - delta)
-	if _time_left <= 0.0 or (_get_live_units().is_empty() and _total_deploys_left() == 0):
+	if _time_left <= 0.0 or (_get_live_attackers().is_empty() and _total_deploys_left() == 0):
 		_finish_raid()
 		return
 	var cur_sec: int = int(ceilf(_time_left))
@@ -345,10 +429,12 @@ func _emit_hud() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible or not _battle_active or not is_instance_valid(_camera):
+	if not visible or GameState.mode != "RAID" or not _battle_active or not is_instance_valid(_camera):
+		_pressed_active = false
+		_drawing_rally = false
 		return
 	if _camera.is_pinching():
-		_dragging_pan = false
+		_pressed_active = false
 		_drawing_rally = false
 		return
 
@@ -356,17 +442,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mb: InputEventMouseButton = event
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
-				_press_screen = mb.position
+				_pressed_active = true
 				_drag_moved = false
-				var g: Vector2 = TerrainBuilder3D.world_to_grid(_camera.raycast_ground(mb.position))
-				var near: Array = _find_nearby_units(g, 1.9)
-				if not near.is_empty():
-					_drawing_rally = true
-					_rally_units = _find_nearby_units(g, 2.9)
-					_rally_points_grid = [g]
-					_update_rally_ribbon()
-				else:
-					_dragging_pan = true
+				_drawing_rally = false
+				_press_screen = mb.position
+				_press_grid = TerrainBuilder3D.world_to_grid(_camera.raycast_ground(mb.position))
+				_started_on_troops = not _find_nearby_attackers(_press_grid, 1.9).is_empty()
 			else:
 				if _drawing_rally:
 					if _rally_points_grid.size() >= 2:
@@ -374,29 +455,35 @@ func _unhandled_input(event: InputEvent) -> void:
 							if is_instance_valid(u) and u.is_alive():
 								u.set_rally_path(_rally_points_grid)
 						_rally_visual_timer = 1.6
+						Sfx.play("rally", 0.06, -8.0)
 						emit_signal("toast_message", "Rallying %d troops!" % _rally_units.size())
 					else:
 						_rally_mesh.mesh = null
 						_rally_arrow_tip.visible = false
-					_drawing_rally = false
-				elif _dragging_pan:
-					if not _drag_moved:
-						_try_deploy_at(_camera.raycast_ground(mb.position))
-					_dragging_pan = false
+				elif _pressed_active and not _drag_moved:
+					# Quick TAP always deploys on the border — never hijacked by nearby troops!
+					_try_deploy_at(_camera.raycast_ground(mb.position))
+				_pressed_active = false
+				_drawing_rally = false
 	elif event is InputEventMouseMotion:
 		var mm: InputEventMouseMotion = event
+		if not _pressed_active:
+			return
+		if not _drag_moved and mm.position.distance_to(_press_screen) > 18.0:
+			_drag_moved = true
+			if _started_on_troops:
+				_drawing_rally = true
+				_rally_units = _find_nearby_attackers(_press_grid, 2.9)
+				_rally_points_grid = [_press_grid]
 		if _drawing_rally:
 			var g: Vector2 = TerrainBuilder3D.world_to_grid(_camera.raycast_ground(mm.position))
-			g.x = clampf(g.x, 0.2, float(TerrainBuilder3D.GRID_SIZE) - 0.2)
-			g.y = clampf(g.y, 0.2, float(TerrainBuilder3D.GRID_SIZE) - 0.2)
+			g.x = clampf(g.x, 0.25, float(TerrainBuilder3D.GRID_SIZE) - 0.25)
+			g.y = clampf(g.y, 0.25, float(TerrainBuilder3D.GRID_SIZE) - 0.25)
 			if _rally_points_grid.is_empty() or (_rally_points_grid[-1] as Vector2).distance_to(g) >= 0.45:
 				_rally_points_grid.append(g)
 				_update_rally_ribbon()
-		elif _dragging_pan:
-			if mm.position.distance_to(_press_screen) > 10.0:
-				_drag_moved = true
-			if _drag_moved:
-				_camera.pan_by_screen_delta(mm.relative)
+		elif _drag_moved:
+			_camera.pan_by_screen_delta(mm.relative)
 
 
 func _update_rally_ribbon() -> void:
@@ -439,9 +526,9 @@ func _update_rally_ribbon() -> void:
 		_rally_arrow_tip.visible = true
 
 
-func _find_nearby_units(g: Vector2, rad: float) -> Array:
+func _find_nearby_attackers(g: Vector2, rad: float) -> Array:
 	var out: Array = []
-	for u in _units:
+	for u in _attackers:
 		if is_instance_valid(u) and u.is_alive() and u.grid_pos.distance_to(g) <= rad:
 			out.append(u)
 	return out
@@ -457,25 +544,28 @@ func _try_deploy_at(world_pos: Vector3) -> void:
 		return
 	var g: Vector2 = TerrainBuilder3D.world_to_grid(world_pos)
 	if not _is_deploy_zone(g):
-		emit_signal("toast_message", "Deploy inside the green outer border (then drag troops to steer!)")
+		emit_signal("toast_message", "Tap inside the green border to deploy (drag troops to steer!)")
 		return
 	var def: Dictionary = GameData.get_unit(selected_deploy_id)
 	var sq: int = int(def.get("squad_size", 1))
 	remaining_deploys[selected_deploy_id] = int(remaining_deploys[selected_deploy_id]) - 1
+	Sfx.play("deploy", 0.08, -9.0)
 	for i in range(sq):
-		var off: Vector2 = Vector2(randf_range(-0.35, 0.35), randf_range(-0.35, 0.35)) if sq > 1 else Vector2.ZERO
+		var off: Vector2 = Vector2(randf_range(-0.38, 0.38), randf_range(-0.38, 0.38)) if sq > 1 else Vector2.ZERO
 		var sp: Vector2 = Vector2(clampf(g.x + off.x, 0.3, float(TerrainBuilder3D.GRID_SIZE) - 0.3), clampf(g.y + off.y, 0.3, float(TerrainBuilder3D.GRID_SIZE) - 0.3))
 		var u: Unit3D = Unit3D.new()
 		_entities.add_child(u)
 		u.vfx_parent = _fx_layer
-		u.setup(selected_deploy_id, sp, GameState.selected_empire_id)
+		u.nav_grid = _nav_grid
+		u.setup(selected_deploy_id, sp, GameState.selected_empire_id, "attacker")
 		u.building_provider = Callable(self, "_get_live_buildings")
-		u.unit_provider = Callable(self, "_get_live_units")
+		u.unit_provider = Callable(self, "_get_live_attackers")
+		u.enemy_unit_provider = Callable(self, "_get_live_defenders")
 		u.projectile_spawner = Callable(self, "_spawn_projectile")
 		if is_instance_valid(_camera):
 			u.on_shake = Callable(_camera, "add_shake")
-		u.died.connect(_on_unit_died)
-		_units.append(u)
+		u.died.connect(_on_attacker_died)
+		_attackers.append(u)
 		if u.is_hero:
 			deployed_hero = u
 

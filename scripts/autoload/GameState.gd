@@ -32,20 +32,37 @@ func _ready() -> void:
 func _init_default_castle() -> void:
 	base_buildings = [
 		{ "id": "keep", "gx": 9, "gy": 9, "level": 1 },
-		{ "id": "farm", "gx": 5, "gy": 9, "level": 1 },
-		{ "id": "lumber_mill", "gx": 13, "gy": 9, "level": 1 },
-		{ "id": "quarry", "gx": 9, "gy": 13, "level": 1 },
-		{ "id": "gold_mint", "gx": 9, "gy": 5, "level": 1 },
+		{ "id": "farm", "gx": 4, "gy": 9, "level": 1 },
+		{ "id": "lumber_mill", "gx": 14, "gy": 9, "level": 1 },
+		{ "id": "quarry", "gx": 9, "gy": 14, "level": 1 },
+		{ "id": "gold_mint", "gx": 9, "gy": 4, "level": 1 },
 		{ "id": "archer_tower", "gx": 7, "gy": 7, "level": 1 },
+		{ "id": "archer_tower", "gx": 12, "gy": 7, "level": 1 },
+		{ "id": "archer_tower", "gx": 7, "gy": 12, "level": 1 },
 		{ "id": "archer_tower", "gx": 12, "gy": 12, "level": 1 },
-		{ "id": "wall", "gx": 8, "gy": 8, "level": 1 },
-		{ "id": "wall", "gx": 9, "gy": 8, "level": 1 },
-		{ "id": "wall", "gx": 10, "gy": 8, "level": 1 },
-		{ "id": "wall", "gx": 11, "gy": 8, "level": 1 },
-		{ "id": "wall", "gx": 8, "gy": 11, "level": 1 },
-		{ "id": "wall", "gx": 9, "gy": 11, "level": 1 },
-		{ "id": "wall", "gx": 10, "gy": 11, "level": 1 },
-		{ "id": "wall", "gx": 11, "gy": 11, "level": 1 }
+		{ "id": "guard_house", "gx": 8, "gy": 13, "level": 1 },
+		{ "id": "caltrop_trap", "gx": 9, "gy": 13, "level": 1 },
+		{ "id": "fire_trap", "gx": 10, "gy": 13, "level": 1 },
+		# North wall
+		{ "id": "wall", "gx": 8, "gy": 7, "level": 1 },
+		{ "id": "wall", "gx": 9, "gy": 7, "level": 1 },
+		{ "id": "wall", "gx": 10, "gy": 7, "level": 1 },
+		{ "id": "wall", "gx": 11, "gy": 7, "level": 1 },
+		# South wall with central Fort Gate
+		{ "id": "wall", "gx": 8, "gy": 12, "level": 1 },
+		{ "id": "gate", "gx": 9, "gy": 12, "level": 1 },
+		{ "id": "gate", "gx": 10, "gy": 12, "level": 1 },
+		{ "id": "wall", "gx": 11, "gy": 12, "level": 1 },
+		# West wall
+		{ "id": "wall", "gx": 7, "gy": 8, "level": 1 },
+		{ "id": "wall", "gx": 7, "gy": 9, "level": 1 },
+		{ "id": "wall", "gx": 7, "gy": 10, "level": 1 },
+		{ "id": "wall", "gx": 7, "gy": 11, "level": 1 },
+		# East wall
+		{ "id": "wall", "gx": 12, "gy": 8, "level": 1 },
+		{ "id": "wall", "gx": 12, "gy": 9, "level": 1 },
+		{ "id": "wall", "gx": 12, "gy": 10, "level": 1 },
+		{ "id": "wall", "gx": 12, "gy": 11, "level": 1 }
 	]
 
 

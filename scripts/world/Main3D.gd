@@ -34,6 +34,7 @@ func _ready() -> void:
 
 	# Wire Base signals
 	_base_world.selection_changed.connect(_hud.update_selected_building)
+	_base_world.build_mode_changed.connect(_hud.update_build_mode_bar)
 	_base_world.toast_message.connect(_hud.show_toast)
 	GameState.resources_changed.connect(_hud.refresh_base_resources)
 
@@ -44,7 +45,9 @@ func _ready() -> void:
 
 	# Wire HUD actions
 	_hud.play_empire_pressed.connect(_on_play_empire)
-	_hud.build_item_pressed.connect(func(bid): _base_world.set_pending_build(bid); _hud.show_toast("Tap green 3D valley tile to build " + bid))
+	_hud.build_item_pressed.connect(func(bid): _base_world.set_pending_build(bid))
+	_hud.move_pressed.connect(_base_world.start_move_selected)
+	_hud.cancel_build_pressed.connect(_base_world.cancel_action)
 	_hud.upgrade_pressed.connect(_base_world.upgrade_selected)
 	_hud.remove_pressed.connect(_base_world.remove_selected)
 	_hud.open_campaigns_pressed.connect(_hud.show_campaign_modal)
@@ -56,6 +59,7 @@ func _ready() -> void:
 	_hud.return_to_base_pressed.connect(_show_base)
 	_hud.rotate_left_pressed.connect(func(): _camera.rotate_step(-45.0))
 	_hud.rotate_right_pressed.connect(func(): _camera.rotate_step(45.0))
+	_hud.mute_toggled.connect(func(muted): Sfx.set_muted(muted))
 
 	_base_world.reload_from_state()
 	_show_menu()

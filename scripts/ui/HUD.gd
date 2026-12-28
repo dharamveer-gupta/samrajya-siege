@@ -7,6 +7,8 @@ extends CanvasLayer
 
 signal play_empire_pressed(empire_id: String)
 signal build_item_pressed(building_id: String)
+signal move_pressed
+signal cancel_build_pressed
 signal upgrade_pressed
 signal remove_pressed
 signal open_campaigns_pressed
@@ -18,6 +20,7 @@ signal retreat_pressed
 signal return_to_base_pressed
 signal rotate_left_pressed
 signal rotate_right_pressed
+signal mute_toggled(muted: bool)
 
 var _menu_overlay: PanelContainer
 var _base_root: Control
@@ -29,6 +32,8 @@ var _res_label: Label
 var _empire_label: Label
 var _selected_panel: PanelContainer
 var _selected_label: Label
+var _build_mode_panel: PanelContainer
+var _build_mode_label: Label
 var _toast_label: Label
 var _toast_timer: float = 0.0
 
@@ -38,6 +43,9 @@ var _raid_deploy_box: HBoxContainer
 var _hero_btn: Button
 var _result_title: Label
 var _result_body: Label
+var _muted: bool = false
+var _mute_btns: Array = []
+var _campaign_from_menu: bool = false
 
 
 func _ready() -> void:
@@ -219,6 +227,11 @@ func _build_base_ui() -> void:
 	_res_label.add_theme_color_override("font_color", Color("#FEF3C7"))
 	th.add_child(_res_label)
 
+	var mute_b: Button = _make_button("SFX", Color("#2F2217"), Color("#D4AF37"), 52, 36)
+	mute_b.pressed.connect(_toggle_mute)
+	_mute_btns.append(mute_b)
+	th.add_child(mute_b)
+
 	var rot_l: Button = _make_button("⟲", Color("#2F2217"), Color("#D4AF37"), 42, 36)
 	rot_l.pressed.connect(func(): emit_signal("rotate_left_pressed"))
 	th.add_child(rot_l)
@@ -235,6 +248,32 @@ func _build_base_ui() -> void:
 	raid_btn.pressed.connect(func(): emit_signal("open_campaigns_pressed"))
 	th.add_child(raid_btn)
 
+	# Build / Move Mode Cancel Banner (top-center below top bar)
+	_build_mode_panel = PanelContainer.new()
+	_build_mode_panel.anchor_left = 0.5
+	_build_mode_panel.anchor_right = 0.5
+	_build_mode_panel.offset_left = -220
+	_build_mode_panel.offset_right = 220
+	_build_mode_panel.offset_top = 66
+	_build_mode_panel.offset_bottom = 114
+	_build_mode_panel.visible = false
+	_build_mode_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.22, 0.12, 0.94), Color("#86EFAC"), 8, 2))
+	_base_root.add_child(_build_mode_panel)
+
+	var bmh: HBoxContainer = HBoxContainer.new()
+	bmh.add_theme_constant_override("separation", 10)
+	_build_mode_panel.add_child(bmh)
+
+	_build_mode_label = Label.new()
+	_build_mode_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_build_mode_label.add_theme_font_size_override("font_size", 13)
+	_build_mode_label.add_theme_color_override("font_color", Color("#DCFCE7"))
+	bmh.add_child(_build_mode_label)
+
+	var cancel_b: Button = _make_button("Cancel", Color("#7F1D1D"), Color("#FCA5A5"), 78, 32)
+	cancel_b.pressed.connect(func(): emit_signal("cancel_build_pressed"))
+	bmh.add_child(cancel_b)
+
 	# Selected Building Action Panel (bottom-left above build bar)
 	_selected_panel = PanelContainer.new()
 	_selected_panel.anchor_left = 0.0
@@ -242,7 +281,7 @@ func _build_base_ui() -> void:
 	_selected_panel.anchor_bottom = 1.0
 	_selected_panel.offset_left = 14
 	_selected_panel.offset_top = -152
-	_selected_panel.offset_right = 370
+	_selected_panel.offset_right = 456
 	_selected_panel.offset_bottom = -86
 	_selected_panel.visible = false
 	_selected_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.14, 0.1, 0.06, 0.94), Color("#FACC15"), 8, 2))
@@ -257,6 +296,10 @@ func _build_base_ui() -> void:
 	_selected_label.add_theme_font_size_override("font_size", 13)
 	_selected_label.add_theme_color_override("font_color", Color("#FEF3C7"))
 	sh.add_child(_selected_label)
+
+	var mv_btn: Button = _make_button("Move", Color("#1D4ED8"), Color("#93C5FD"), 68, 36)
+	mv_btn.pressed.connect(func(): emit_signal("move_pressed"))
+	sh.add_child(mv_btn)
 
 	var up_btn: Button = _make_button("Upgrade", Color("#166534"), Color("#86EFAC"), 86, 36)
 	up_btn.pressed.connect(func(): emit_signal("upgrade_pressed"))
@@ -328,6 +371,11 @@ func _build_raid_ui() -> void:
 	_raid_stars_label.add_theme_color_override("font_color", Color("#FACC15"))
 	th.add_child(_raid_stars_label)
 
+	var rmute_b: Button = _make_button("SFX", Color("#2F2217"), Color("#D4AF37"), 52, 36)
+	rmute_b.pressed.connect(_toggle_mute)
+	_mute_btns.append(rmute_b)
+	th.add_child(rmute_b)
+
 	var rrot_l: Button = _make_button("⟲", Color("#2F2217"), Color("#D4AF37"), 42, 36)
 	rrot_l.pressed.connect(func(): emit_signal("rotate_left_pressed"))
 	th.add_child(rrot_l)
@@ -360,10 +408,14 @@ func _build_raid_ui() -> void:
 	hint.add_theme_color_override("font_color", Color("#7DD3FC"))
 	row.add_child(hint)
 
+	var dscroll: ScrollContainer = ScrollContainer.new()
+	dscroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dscroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	row.add_child(dscroll)
+
 	_raid_deploy_box = HBoxContainer.new()
-	_raid_deploy_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_raid_deploy_box.add_theme_constant_override("separation", 8)
-	row.add_child(_raid_deploy_box)
+	dscroll.add_child(_raid_deploy_box)
 
 	_hero_btn = _make_button("HERO\nABILITY", Color("#9A3412"), Color("#FACC15"), 134, 58)
 	_hero_btn.pressed.connect(func(): emit_signal("hero_ability_pressed"))
@@ -420,7 +472,12 @@ func _build_campaign_modal() -> void:
 
 	var close_b: Button = _make_button("Close", Color("#4B5563"), Color("#9CA3AF"), 120, 38)
 	close_b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	close_b.pressed.connect(func(): _campaign_modal.visible = false)
+	close_b.pressed.connect(func():
+		_campaign_modal.visible = false
+		if _campaign_from_menu:
+			_menu_overlay.visible = true
+			_campaign_from_menu = false
+	)
 	vb.add_child(close_b)
 
 
@@ -492,6 +549,7 @@ func show_toast(text: String) -> void:
 
 
 func show_menu() -> void:
+	_campaign_from_menu = false
 	_menu_overlay.visible = true
 	_base_root.visible = false
 	_raid_root.visible = false
@@ -500,6 +558,7 @@ func show_menu() -> void:
 
 
 func show_base() -> void:
+	_campaign_from_menu = false
 	_menu_overlay.visible = false
 	_base_root.visible = true
 	_raid_root.visible = false
@@ -509,6 +568,7 @@ func show_base() -> void:
 
 
 func show_raid() -> void:
+	_campaign_from_menu = false
 	_menu_overlay.visible = false
 	_base_root.visible = false
 	_raid_root.visible = true
@@ -517,7 +577,25 @@ func show_raid() -> void:
 
 
 func show_campaign_modal() -> void:
+	_campaign_from_menu = _menu_overlay.visible
+	if _campaign_from_menu:
+		_menu_overlay.visible = false
 	_campaign_modal.visible = true
+
+
+func _toggle_mute() -> void:
+	_muted = not _muted
+	for mb in _mute_btns:
+		if is_instance_valid(mb):
+			(mb as Button).text = "MUTE" if _muted else "SFX"
+	emit_signal("mute_toggled", _muted)
+
+
+func update_build_mode_bar(active: bool, label_text: String) -> void:
+	if is_instance_valid(_build_mode_panel):
+		_build_mode_panel.visible = active
+	if is_instance_valid(_build_mode_label):
+		_build_mode_label.text = label_text
 
 
 func show_raid_result(res: Dictionary) -> void:

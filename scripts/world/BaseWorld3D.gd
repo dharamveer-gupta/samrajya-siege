@@ -1,13 +1,16 @@
 class_name BaseWorld3D
 extends Node3D
 
-## True 3D Castle Base Builder: sunlit valley terrain, auto-connecting 3D walls,
-## ground raycast placement ghost, tap-to-select/upgrade/remove, and income ticks.
+## True 3D Castle Base Builder: sunlit valley terrain, auto-connecting walls & Fort Gates,
+## Move existing buildings, ground raycast placement ghost, tap-to-select/upgrade/remove,
+## and offline/live economy income ticks.
 
 signal selection_changed(building: Building3D)
+signal build_mode_changed(active: bool, label: String)
 signal toast_message(text: String)
 
 var pending_build_id: String = ""
+var moving_building: Building3D = null
 var selected_building: Building3D = null
 
 var _terrain: TerrainBuilder3D
@@ -47,6 +50,7 @@ func _ready() -> void:
 
 
 func reload_from_state() -> void:
+	cancel_action()
 	_terrain.build_valley(GameState.selected_empire_id, false)
 	for b in _buildings:
 		if is_instance_valid(b):
@@ -67,7 +71,7 @@ func reload_from_state() -> void:
 func _refresh_all_walls() -> void:
 	var wall_cells: Dictionary = {}
 	for b in _buildings:
-		if is_instance_valid(b) and b.building_id == "wall":
+		if is_instance_valid(b) and (b.building_id == "wall" or b.building_id == "gate"):
 			wall_cells[Vector2i(b.gx, b.gy)] = b
 	for cell in wall_cells.keys():
 		var c: Vector2i = cell
@@ -80,12 +84,34 @@ func _refresh_all_walls() -> void:
 
 
 func set_pending_build(building_id: String) -> void:
+	moving_building = null
 	pending_build_id = building_id
 	if building_id != "" and is_instance_valid(selected_building):
 		selected_building.set_selected(false)
 		selected_building = null
 		emit_signal("selection_changed", null)
 	_ghost.visible = false
+	if building_id != "":
+		var def: Dictionary = GameData.get_building(building_id)
+		emit_signal("build_mode_changed", true, "Placing: %s — Tap green tile" % str(def.get("name", building_id)))
+	else:
+		emit_signal("build_mode_changed", false, "")
+
+
+func start_move_selected() -> void:
+	if not is_instance_valid(selected_building):
+		return
+	pending_build_id = ""
+	moving_building = selected_building
+	emit_signal("build_mode_changed", true, "Moving: %s — Tap destination tile" % str(moving_building.def.get("name", "Building")))
+
+
+func cancel_action() -> void:
+	pending_build_id = ""
+	moving_building = null
+	if is_instance_valid(_ghost):
+		_ghost.visible = false
+	emit_signal("build_mode_changed", false, "")
 
 
 func upgrade_selected() -> void:
@@ -131,6 +157,7 @@ func remove_selected() -> void:
 		if int(e["gx"]) == gx_rm and int(e["gy"]) == gy_rm:
 			GameState.base_buildings.remove_at(i)
 			break
+	cancel_action()
 	_refresh_all_walls()
 	GameState.save_game()
 	emit_signal("selection_changed", null)
@@ -138,7 +165,7 @@ func remove_selected() -> void:
 
 
 func _process(delta: float) -> void:
-	if not visible:
+	if not visible or GameState.mode != "BASE":
 		return
 	_prod_timer += delta
 	if _prod_timer >= 3.0:
@@ -154,7 +181,9 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible:
+	# Prevent input leaking behind the title menu or campaign modal!
+	if not visible or GameState.mode != "BASE":
+		_dragging = false
 		return
 	if is_instance_valid(_camera) and _camera.is_pinching():
 		_dragging = false
@@ -172,13 +201,13 @@ func _unhandled_input(event: InputEvent) -> void:
 					_handle_tap(mb.position)
 				_dragging = false
 		elif mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
-			set_pending_build("")
+			cancel_action()
 	elif event is InputEventMouseMotion:
 		var mm: InputEventMouseMotion = event
-		if pending_build_id != "" and is_instance_valid(_camera):
+		if (pending_build_id != "" or is_instance_valid(moving_building)) and is_instance_valid(_camera):
 			_update_ghost(mm.position)
 		if _dragging:
-			if mm.position.distance_to(_press_screen) > 10.0:
+			if mm.position.distance_to(_press_screen) > 18.0:
 				_drag_moved = true
 			if _drag_moved and is_instance_valid(_camera):
 				_camera.pan_by_screen_delta(mm.relative)
@@ -189,9 +218,10 @@ func _update_ghost(screen_pos: Vector2) -> void:
 	var g: Vector2 = TerrainBuilder3D.world_to_grid(wp)
 	var gx: int = int(floorf(g.x))
 	var gy: int = int(floorf(g.y))
-	var def: Dictionary = GameData.get_building(pending_build_id)
+	var bid: String = moving_building.building_id if is_instance_valid(moving_building) else pending_build_id
+	var def: Dictionary = GameData.get_building(bid)
 	var s: int = int(def.get("size", 1))
-	var valid: bool = _can_place(pending_build_id, gx, gy)
+	var valid: bool = _can_place(bid, gx, gy, moving_building)
 	_ghost.visible = true
 	_ghost.scale = Vector3(float(s), 1.0, float(s))
 	_ghost.global_position = TerrainBuilder3D.grid_to_world(float(gx) + float(s) * 0.5, float(gy) + float(s) * 0.5) + Vector3(0.0, 0.7, 0.0)
@@ -200,7 +230,7 @@ func _update_ghost(screen_pos: Vector2) -> void:
 		mat.albedo_color = Color(0.2, 0.95, 0.35, 0.45) if valid else Color(0.95, 0.25, 0.2, 0.5)
 
 
-func _can_place(building_id: String, gx: int, gy: int) -> bool:
+func _can_place(building_id: String, gx: int, gy: int, ignore_bld: Building3D = null) -> bool:
 	var def: Dictionary = GameData.get_building(building_id)
 	if def.is_empty():
 		return false
@@ -209,12 +239,14 @@ func _can_place(building_id: String, gx: int, gy: int) -> bool:
 		return false
 	var count: int = 0
 	for b in _buildings:
-		if not is_instance_valid(b):
+		if not is_instance_valid(b) or b == ignore_bld:
 			continue
 		if b.building_id == building_id:
 			count += 1
 		if gx < (b.gx + b.size) and (gx + s) > b.gx and gy < (b.gy + b.size) and (gy + s) > b.gy:
 			return false
+	if ignore_bld != null:
+		return true
 	return count < int(def.get("max_count", 99))
 
 
@@ -226,6 +258,28 @@ func _handle_tap(screen_pos: Vector2) -> void:
 	var gx: int = int(floorf(g.x))
 	var gy: int = int(floorf(g.y))
 
+	# 1. Finish moving an existing building
+	if is_instance_valid(moving_building):
+		if not _can_place(moving_building.building_id, gx, gy, moving_building):
+			emit_signal("toast_message", "Blocked — pick an empty green tile")
+			return
+		var old_x: int = moving_building.gx
+		var old_y: int = moving_building.gy
+		moving_building.setup(moving_building.building_id, gx, gy, GameState.selected_empire_id, moving_building.level, false, false)
+		for entry in GameState.base_buildings:
+			if int(entry["gx"]) == old_x and int(entry["gy"]) == old_y:
+				entry["gx"] = gx
+				entry["gy"] = gy
+				break
+		Sfx.play("build", 0.08, -8.0)
+		_refresh_all_walls()
+		Vfx3D.spawn_rubble_burst(self, moving_building.global_position, Color("#E5D5B5"), false)
+		GameState.save_game()
+		emit_signal("toast_message", "Moved %s!" % str(moving_building.def.get("name", "Building")))
+		cancel_action()
+		return
+
+	# 2. Place a brand-new building/wall/gate/trap
 	if pending_build_id != "":
 		var def: Dictionary = GameData.get_building(pending_build_id)
 		if not _can_place(pending_build_id, gx, gy):
@@ -241,17 +295,19 @@ func _handle_tap(screen_pos: Vector2) -> void:
 		var b: Building3D = Building3D.new()
 		_buildings_root.add_child(b)
 		b.vfx_parent = self
-		b.setup(pending_build_id, gx, gy, GameState.selected_empire_id, 1, false, pending_build_id != "wall")
+		b.setup(pending_build_id, gx, gy, GameState.selected_empire_id, 1, false, pending_build_id != "wall" and pending_build_id != "gate")
 		_buildings.append(b)
 		GameState.base_buildings.append({ "id": pending_build_id, "gx": gx, "gy": gy, "level": 1 })
+		Sfx.play("build", 0.1, -8.0)
 		_refresh_all_walls()
 		Vfx3D.spawn_rubble_burst(self, b.global_position, Color("#E5D5B5"), false)
 		GameState.save_game()
 		emit_signal("toast_message", "Built %s!" % str(def.get("name", "Building")))
-		if pending_build_id != "wall":
-			set_pending_build("")
+		if pending_build_id != "wall" and pending_build_id != "gate":
+			cancel_action()
 		return
 
+	# 3. Select existing building
 	var found: Building3D = null
 	for b in _buildings:
 		if not is_instance_valid(b):

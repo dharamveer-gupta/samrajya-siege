@@ -10,11 +10,16 @@
         { "id": "keep", "gx": 9, "gy": 9 },
         { "id": "archer_tower", "gx": 7, "gy": 8 },
         { "id": "archer_tower", "gx": 12, "gy": 11 },
-        { "id": "farm", "gx": 5, "gy": 11 },
+        { "id": "guard_house", "gx": 11, "gy": 9 },
+        { "id": "caltrop_trap", "gx": 9, "gy": 13 },
+        { "id": "fire_trap", "gx": 10, "gy": 13 },
+        { "id": "farm", "gx": 4, "gy": 11 },
         { "id": "gold_mint", "gx": 13, "gy": 6 },
         { "id": "wall", "gx": 7, "gy": 7 }, { "id": "wall", "gx": 8, "gy": 7 }, { "id": "wall", "gx": 9, "gy": 7 },
         { "id": "wall", "gx": 10, "gy": 7 }, { "id": "wall", "gx": 11, "gy": 7 }, { "id": "wall", "gx": 12, "gy": 7 },
-        { "id": "wall", "gx": 7, "gy": 12 }, { "id": "wall", "gx": 8, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 }, { "id": "wall", "gx": 12, "gy": 12 },
+        { "id": "wall", "gx": 7, "gy": 12 }, { "id": "wall", "gx": 8, "gy": 12 },
+        { "id": "gate", "gx": 9, "gy": 12 }, { "id": "gate", "gx": 10, "gy": 12 },
+        { "id": "wall", "gx": 11, "gy": 12 }, { "id": "wall", "gx": 12, "gy": 12 },
         { "id": "wall", "gx": 7, "gy": 9 }, { "id": "wall", "gx": 7, "gy": 10 }, { "id": "wall", "gx": 7, "gy": 11 },
         { "id": "wall", "gx": 12, "gy": 8 }, { "id": "wall", "gx": 12, "gy": 9 }, { "id": "wall", "gx": 12, "gy": 10 }
       ]
@@ -27,16 +32,20 @@
       "loot": { "food": 180, "wood": 160, "stone": 180, "gold": 320 },
       "buildings": [
         { "id": "keep", "gx": 9, "gy": 9 },
-        { "id": "gold_mint", "gx": 6, "gy": 9 },
-        { "id": "gold_mint", "gx": 12, "gy": 9 },
+        { "id": "gold_mint", "gx": 5, "gy": 9 },
+        { "id": "gold_mint", "gx": 13, "gy": 9 },
         { "id": "archer_tower", "gx": 8, "gy": 6 },
         { "id": "archer_tower", "gx": 11, "gy": 6 },
-        { "id": "fire_tower", "gx": 9, "gy": 12 },
+        { "id": "fire_tower", "gx": 9, "gy": 13 },
         { "id": "cannon_tower", "gx": 9, "gy": 4 },
+        { "id": "guard_house", "gx": 7, "gy": 9 },
+        { "id": "guard_house", "gx": 12, "gy": 9 },
+        { "id": "caltrop_trap", "gx": 9, "gy": 12 },
+        { "id": "fire_trap", "gx": 10, "gy": 12 },
         { "id": "wall", "gx": 7, "gy": 7 }, { "id": "wall", "gx": 8, "gy": 7 }, { "id": "wall", "gx": 9, "gy": 7 }, { "id": "wall", "gx": 10, "gy": 7 }, { "id": "wall", "gx": 11, "gy": 7 }, { "id": "wall", "gx": 12, "gy": 7 },
-        { "id": "wall", "gx": 7, "gy": 11 }, { "id": "wall", "gx": 8, "gy": 11 }, { "id": "wall", "gx": 9, "gy": 11 }, { "id": "wall", "gx": 10, "gy": 11 }, { "id": "wall", "gx": 11, "gy": 11 }, { "id": "wall", "gx": 12, "gy": 11 },
-        { "id": "wall", "gx": 8, "gy": 8 }, { "id": "wall", "gx": 8, "gy": 10 },
-        { "id": "wall", "gx": 11, "gy": 8 }, { "id": "wall", "gx": 11, "gy": 10 }
+        { "id": "wall", "gx": 7, "gy": 11 }, { "id": "wall", "gx": 8, "gy": 11 }, { "id": "gate", "gx": 9, "gy": 11 }, { "id": "gate", "gx": 10, "gy": 11 }, { "id": "wall", "gx": 11, "gy": 11 }, { "id": "wall", "gx": 12, "gy": 11 },
+        { "id": "wall", "gx": 7, "gy": 8 }, { "id": "wall", "gx": 7, "gy": 10 },
+        { "id": "wall", "gx": 12, "gy": 8 }, { "id": "wall", "gx": 12, "gy": 10 }
       ]
     },
     {
@@ -51,10 +60,13 @@
         { "id": "cannon_tower", "gx": 12, "gy": 12 },
         { "id": "archer_tower", "gx": 12, "gy": 6 },
         { "id": "archer_tower", "gx": 6, "gy": 12 },
+        { "id": "guard_house", "gx": 8, "gy": 11 },
+        { "id": "caltrop_trap", "gx": 9, "gy": 13 },
+        { "id": "fire_trap", "gx": 10, "gy": 13 },
         { "id": "lumber_mill", "gx": 4, "gy": 9 },
         { "id": "quarry", "gx": 14, "gy": 9 },
         { "id": "wall", "gx": 7, "gy": 7 }, { "id": "wall", "gx": 8, "gy": 7 }, { "id": "wall", "gx": 9, "gy": 7 }, { "id": "wall", "gx": 10, "gy": 7 }, { "id": "wall", "gx": 11, "gy": 7 },
-        { "id": "wall", "gx": 7, "gy": 12 }, { "id": "wall", "gx": 8, "gy": 12 }, { "id": "wall", "gx": 9, "gy": 12 }, { "id": "wall", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 },
+        { "id": "wall", "gx": 7, "gy": 12 }, { "id": "wall", "gx": 8, "gy": 12 }, { "id": "gate", "gx": 9, "gy": 12 }, { "id": "gate", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 },
         { "id": "wall", "gx": 7, "gy": 8 }, { "id": "wall", "gx": 7, "gy": 9 }, { "id": "wall", "gx": 7, "gy": 10 }, { "id": "wall", "gx": 7, "gy": 11 },
         { "id": "wall", "gx": 11, "gy": 8 }, { "id": "wall", "gx": 11, "gy": 9 }, { "id": "wall", "gx": 11, "gy": 10 }, { "id": "wall", "gx": 11, "gy": 11 }
       ]
@@ -73,10 +85,16 @@
         { "id": "archer_tower", "gx": 11, "gy": 13 },
         { "id": "fire_tower", "gx": 6, "gy": 9 },
         { "id": "fire_tower", "gx": 13, "gy": 9 },
+        { "id": "guard_house", "gx": 8, "gy": 8 },
+        { "id": "guard_house", "gx": 11, "gy": 10 },
+        { "id": "caltrop_trap", "gx": 9, "gy": 13 },
+        { "id": "fire_trap", "gx": 10, "gy": 13 },
         { "id": "gold_mint", "gx": 14, "gy": 4 },
         { "id": "farm", "gx": 4, "gy": 14 },
         { "id": "wall", "gx": 6, "gy": 6 }, { "id": "wall", "gx": 7, "gy": 6 }, { "id": "wall", "gx": 8, "gy": 6 }, { "id": "wall", "gx": 9, "gy": 6 }, { "id": "wall", "gx": 10, "gy": 6 }, { "id": "wall", "gx": 11, "gy": 6 }, { "id": "wall", "gx": 12, "gy": 6 }, { "id": "wall", "gx": 13, "gy": 6 },
-        { "id": "wall", "gx": 6, "gy": 12 }, { "id": "wall", "gx": 7, "gy": 12 }, { "id": "wall", "gx": 8, "gy": 12 }, { "id": "wall", "gx": 9, "gy": 12 }, { "id": "wall", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 }, { "id": "wall", "gx": 12, "gy": 12 }, { "id": "wall", "gx": 13, "gy": 12 }
+        { "id": "wall", "gx": 6, "gy": 12 }, { "id": "wall", "gx": 7, "gy": 12 }, { "id": "wall", "gx": 8, "gy": 12 }, { "id": "gate", "gx": 9, "gy": 12 }, { "id": "gate", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 }, { "id": "wall", "gx": 12, "gy": 12 }, { "id": "wall", "gx": 13, "gy": 12 },
+        { "id": "wall", "gx": 6, "gy": 7 }, { "id": "wall", "gx": 6, "gy": 8 }, { "id": "wall", "gx": 6, "gy": 10 }, { "id": "wall", "gx": 6, "gy": 11 },
+        { "id": "wall", "gx": 13, "gy": 7 }, { "id": "wall", "gx": 13, "gy": 8 }, { "id": "wall", "gx": 13, "gy": 10 }, { "id": "wall", "gx": 13, "gy": 11 }
       ]
     },
     {
@@ -93,12 +111,15 @@
         { "id": "fire_tower", "gx": 12, "gy": 12 },
         { "id": "cannon_tower", "gx": 9, "gy": 4 },
         { "id": "cannon_tower", "gx": 9, "gy": 13 },
+        { "id": "guard_house", "gx": 8, "gy": 10 },
+        { "id": "fire_trap", "gx": 9, "gy": 7 },
+        { "id": "fire_trap", "gx": 10, "gy": 11 },
         { "id": "gold_mint", "gx": 4, "gy": 9 },
         { "id": "gold_mint", "gx": 14, "gy": 9 },
         { "id": "wall", "gx": 6, "gy": 8 }, { "id": "wall", "gx": 6, "gy": 9 }, { "id": "wall", "gx": 6, "gy": 10 }, { "id": "wall", "gx": 6, "gy": 11 },
         { "id": "wall", "gx": 13, "gy": 8 }, { "id": "wall", "gx": 13, "gy": 9 }, { "id": "wall", "gx": 13, "gy": 10 }, { "id": "wall", "gx": 13, "gy": 11 },
-        { "id": "wall", "gx": 8, "gy": 6 }, { "id": "wall", "gx": 9, "gy": 6 }, { "id": "wall", "gx": 10, "gy": 6 }, { "id": "wall", "gx": 11, "gy": 6 },
-        { "id": "wall", "gx": 8, "gy": 12 }, { "id": "wall", "gx": 9, "gy": 12 }, { "id": "wall", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 }
+        { "id": "wall", "gx": 8, "gy": 6 }, { "id": "gate", "gx": 9, "gy": 6 }, { "id": "gate", "gx": 10, "gy": 6 }, { "id": "wall", "gx": 11, "gy": 6 },
+        { "id": "wall", "gx": 8, "gy": 12 }, { "id": "gate", "gx": 9, "gy": 12 }, { "id": "gate", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 }
       ]
     },
     {
@@ -109,14 +130,17 @@
       "loot": { "food": 280, "wood": 280, "stone": 380, "gold": 420 },
       "buildings": [
         { "id": "keep", "gx": 9, "gy": 9 },
-        { "id": "quarry", "gx": 5, "gy": 8 },
+        { "id": "quarry", "gx": 4, "gy": 8 },
         { "id": "gold_mint", "gx": 13, "gy": 10 },
         { "id": "cannon_tower", "gx": 9, "gy": 5 },
         { "id": "archer_tower", "gx": 7, "gy": 6 },
         { "id": "archer_tower", "gx": 12, "gy": 6 },
         { "id": "fire_tower", "gx": 9, "gy": 13 },
-        { "id": "wall", "gx": 8, "gy": 7 }, { "id": "wall", "gx": 9, "gy": 7 }, { "id": "wall", "gx": 10, "gy": 7 }, { "id": "wall", "gx": 11, "gy": 7 },
-        { "id": "wall", "gx": 8, "gy": 12 }, { "id": "wall", "gx": 9, "gy": 12 }, { "id": "wall", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 },
+        { "id": "guard_house", "gx": 11, "gy": 9 },
+        { "id": "caltrop_trap", "gx": 9, "gy": 11 },
+        { "id": "fire_trap", "gx": 10, "gy": 11 },
+        { "id": "wall", "gx": 7, "gy": 7 }, { "id": "wall", "gx": 8, "gy": 7 }, { "id": "wall", "gx": 9, "gy": 7 }, { "id": "wall", "gx": 10, "gy": 7 }, { "id": "wall", "gx": 11, "gy": 7 }, { "id": "wall", "gx": 12, "gy": 7 },
+        { "id": "wall", "gx": 7, "gy": 12 }, { "id": "wall", "gx": 8, "gy": 12 }, { "id": "gate", "gx": 9, "gy": 12 }, { "id": "gate", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 }, { "id": "wall", "gx": 12, "gy": 12 },
         { "id": "wall", "gx": 7, "gy": 8 }, { "id": "wall", "gx": 7, "gy": 9 }, { "id": "wall", "gx": 7, "gy": 10 }, { "id": "wall", "gx": 7, "gy": 11 },
         { "id": "wall", "gx": 12, "gy": 8 }, { "id": "wall", "gx": 12, "gy": 9 }, { "id": "wall", "gx": 12, "gy": 10 }, { "id": "wall", "gx": 12, "gy": 11 }
       ]
@@ -135,9 +159,12 @@
         { "id": "cannon_tower", "gx": 12, "gy": 12 },
         { "id": "fire_tower", "gx": 9, "gy": 5 },
         { "id": "fire_tower", "gx": 9, "gy": 14 },
+        { "id": "guard_house", "gx": 8, "gy": 9 },
+        { "id": "fire_trap", "gx": 9, "gy": 12 },
+        { "id": "fire_trap", "gx": 10, "gy": 12 },
         { "id": "gold_mint", "gx": 14, "gy": 9 },
         { "id": "wall", "gx": 8, "gy": 8 }, { "id": "wall", "gx": 9, "gy": 8 }, { "id": "wall", "gx": 10, "gy": 8 }, { "id": "wall", "gx": 11, "gy": 8 },
-        { "id": "wall", "gx": 8, "gy": 11 }, { "id": "wall", "gx": 9, "gy": 11 }, { "id": "wall", "gx": 10, "gy": 11 }, { "id": "wall", "gx": 11, "gy": 11 }
+        { "id": "wall", "gx": 8, "gy": 11 }, { "id": "gate", "gx": 9, "gy": 11 }, { "id": "gate", "gx": 10, "gy": 11 }, { "id": "wall", "gx": 11, "gy": 11 }
       ]
     },
     {
@@ -156,8 +183,12 @@
         { "id": "cannon_tower", "gx": 9, "gy": 14 },
         { "id": "fire_tower", "gx": 5, "gy": 9 },
         { "id": "fire_tower", "gx": 14, "gy": 9 },
+        { "id": "guard_house", "gx": 8, "gy": 10 },
+        { "id": "guard_house", "gx": 11, "gy": 8 },
+        { "id": "caltrop_trap", "gx": 9, "gy": 13 },
+        { "id": "fire_trap", "gx": 10, "gy": 13 },
         { "id": "wall", "gx": 7, "gy": 7 }, { "id": "wall", "gx": 8, "gy": 7 }, { "id": "wall", "gx": 9, "gy": 7 }, { "id": "wall", "gx": 10, "gy": 7 }, { "id": "wall", "gx": 11, "gy": 7 }, { "id": "wall", "gx": 12, "gy": 7 },
-        { "id": "wall", "gx": 7, "gy": 12 }, { "id": "wall", "gx": 8, "gy": 12 }, { "id": "wall", "gx": 9, "gy": 12 }, { "id": "wall", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 }, { "id": "wall", "gx": 12, "gy": 12 },
+        { "id": "wall", "gx": 7, "gy": 12 }, { "id": "wall", "gx": 8, "gy": 12 }, { "id": "gate", "gx": 9, "gy": 12 }, { "id": "gate", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 }, { "id": "wall", "gx": 12, "gy": 12 },
         { "id": "wall", "gx": 7, "gy": 8 }, { "id": "wall", "gx": 7, "gy": 9 }, { "id": "wall", "gx": 7, "gy": 10 }, { "id": "wall", "gx": 7, "gy": 11 },
         { "id": "wall", "gx": 12, "gy": 8 }, { "id": "wall", "gx": 12, "gy": 9 }, { "id": "wall", "gx": 12, "gy": 10 }, { "id": "wall", "gx": 12, "gy": 11 }
       ]
@@ -178,10 +209,14 @@
         { "id": "archer_tower", "gx": 10, "gy": 5 },
         { "id": "archer_tower", "gx": 9, "gy": 14 },
         { "id": "archer_tower", "gx": 10, "gy": 14 },
+        { "id": "guard_house", "gx": 8, "gy": 9 },
+        { "id": "guard_house", "gx": 11, "gy": 9 },
+        { "id": "caltrop_trap", "gx": 9, "gy": 13 },
+        { "id": "fire_trap", "gx": 10, "gy": 13 },
         { "id": "gold_mint", "gx": 4, "gy": 9 },
         { "id": "gold_mint", "gx": 14, "gy": 9 },
         { "id": "wall", "gx": 8, "gy": 7 }, { "id": "wall", "gx": 9, "gy": 7 }, { "id": "wall", "gx": 10, "gy": 7 }, { "id": "wall", "gx": 11, "gy": 7 },
-        { "id": "wall", "gx": 8, "gy": 12 }, { "id": "wall", "gx": 9, "gy": 12 }, { "id": "wall", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 },
+        { "id": "wall", "gx": 8, "gy": 12 }, { "id": "gate", "gx": 9, "gy": 12 }, { "id": "gate", "gx": 10, "gy": 12 }, { "id": "wall", "gx": 11, "gy": 12 },
         { "id": "wall", "gx": 7, "gy": 8 }, { "id": "wall", "gx": 7, "gy": 9 }, { "id": "wall", "gx": 7, "gy": 10 }, { "id": "wall", "gx": 7, "gy": 11 },
         { "id": "wall", "gx": 12, "gy": 8 }, { "id": "wall", "gx": 12, "gy": 9 }, { "id": "wall", "gx": 12, "gy": 10 }, { "id": "wall", "gx": 12, "gy": 11 }
       ]

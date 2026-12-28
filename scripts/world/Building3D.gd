@@ -1,16 +1,15 @@
 class_name Building3D
 extends Node3D
 
-## Sculpted 3D medieval/Bharat buildings using REAL KayKit CC0 GLTF models!
-## Features:
-## - Continuous auto-connecting castle walls with corner bastion towers
-## - Wooden scaffolding construction transition + squash-and-stretch pop-in bounce
-## - Hit-recoil physics shake on impact
-## - Real crumbling rubble ruin mesh (building_destroyed.gltf) left behind on destruction
-## - Warm flickering OmniLight3D firelight on Agni/Fire towers
-## - Custom user drop-in override support from res://assets/models/<id>.glb!
+## Sculpted 3D medieval/Bharat buildings with Castle Siege mechanics:
+## - Auto-connecting walls & passable/breakable Fort Gates
+## - Guard Houses that spawn patrolling melee defenders
+## - Hidden Caltrop & Agni Mine Traps triggered when raiders step on them
+## - Empire-colored heraldic flag banner beside the Keep
+## - Scaffolding build transition, hit-recoil shake, scorch craters, rubble ruins & SFX
 
 signal destroyed(building: Building3D)
+signal trap_triggered(building: Building3D)
 
 var building_id: String = "wall"
 var empire_id: String = "gupta"
@@ -24,6 +23,7 @@ var hp: float = 400.0
 var is_raid_target: bool = false
 var is_selected: bool = false
 var wall_mask: int = 0  # 1=N(-z), 2=E(+x), 4=S(+z), 8=W(-x)
+var trap_armed: bool = true
 
 var _visual_root: Node3D
 var _flame_node: MeshInstance3D = null
@@ -39,6 +39,7 @@ var _alive: bool = true
 
 var unit_provider: Callable
 var projectile_spawner: Callable
+var on_shake: Callable
 var vfx_parent: Node3D = null
 
 
@@ -49,14 +50,19 @@ func setup(p_id: String, p_gx: int, p_gy: int, p_empire_id: String, p_level: int
 	gy = p_gy
 	level = p_level
 	is_raid_target = p_raid_target
+	trap_armed = true
 	def = GameData.get_building(p_id)
 	size = int(def.get("size", 1))
 	max_hp = float(def.get("hp", 400.0)) * (1.0 + 0.25 * float(level - 1))
-	if empire_id == "maurya" and (building_id == "wall" or building_id == "keep"):
+	if empire_id == "maurya" and (building_id == "wall" or building_id == "gate" or building_id == "keep"):
 		max_hp *= 1.15
 	hp = max_hp
 	global_position = TerrainBuilder3D.grid_to_world(float(gx) + float(size) * 0.5, float(gy) + float(size) * 0.5)
 	_rebuild_visuals(animate_build)
+
+
+func is_trap() -> bool:
+	return bool(def.get("is_trap", false))
 
 
 func get_grid_center() -> Vector2:
@@ -76,14 +82,14 @@ func set_selected(sel: bool) -> void:
 
 
 func refresh_wall_connections(mask: int) -> void:
-	if building_id != "wall" or wall_mask == mask:
+	if (building_id != "wall" and building_id != "gate") or wall_mask == mask:
 		return
 	wall_mask = mask
 	_rebuild_visuals(false)
 
 
 func take_damage(amount: float) -> void:
-	if not _alive:
+	if not _alive or is_trap():
 		return
 	hp = maxf(0.0, hp - amount)
 	_recoil_timer = 0.14
@@ -95,8 +101,10 @@ func take_damage(amount: float) -> void:
 			Vfx3D.spawn_rubble_burst(vfx_parent, global_position, stone_c, building_id == "keep")
 			if building_id == "keep" or building_id == "cannon_tower" or building_id == "fire_tower":
 				Vfx3D.spawn_fire_burst(vfx_parent, global_position + Vector3(0.0, 1.0, 0.0), 1.8 if building_id == "keep" else 1.0)
-			if building_id != "wall":
+				_spawn_scorch_crater(1.9 if building_id == "keep" else 1.2)
+			if building_id != "wall" and building_id != "gate":
 				_spawn_ruin()
+		Sfx.play("collapse", 0.1, -4.0 if building_id == "keep" else -7.5)
 		emit_signal("destroyed", self)
 		queue_free()
 
@@ -112,6 +120,26 @@ func _spawn_ruin() -> void:
 	ruin_root.rotation_degrees = Vector3(0.0, randf_range(0.0, 360.0), 0.0)
 	ruin_root.add_child(ruin_ps.instantiate())
 	vfx_parent.add_child(ruin_root)
+
+
+func _spawn_scorch_crater(radius: float) -> void:
+	if not is_instance_valid(vfx_parent):
+		return
+	var disc: MeshInstance3D = MeshInstance3D.new()
+	var cm: CylinderMesh = CylinderMesh.new()
+	cm.top_radius = radius
+	cm.bottom_radius = radius * 1.12
+	cm.height = 0.05
+	cm.radial_segments = 16
+	disc.mesh = cm
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.11, 0.09, 0.07, 0.78)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.roughness = 1.0
+	disc.material_override = mat
+	disc.global_position = Vector3(global_position.x, 0.04, global_position.z)
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	vfx_parent.add_child(disc)
 
 
 func _bounce_visual() -> void:
@@ -138,7 +166,15 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_fire_light):
 		_fire_light.light_energy = 1.65 + sin(_anim_time * 11.0) * 0.35
 
-	if is_raid_target and bool(def.get("can_attack", false)) and unit_provider.is_valid():
+	if not is_raid_target or not unit_provider.is_valid():
+		return
+
+	# Check trap trigger when invading attackers walk over it!
+	if is_trap() and trap_armed:
+		_check_trap_trigger()
+		return
+
+	if bool(def.get("can_attack", false)):
 		_attack_timer = maxf(0.0, _attack_timer - delta)
 		var target: Node3D = _find_nearest_unit()
 		if is_instance_valid(target) and _attack_timer <= 0.0:
@@ -152,9 +188,46 @@ func _process(delta: float) -> void:
 			var origin: Vector3 = global_position + Vector3(0.0, h_off, 0.0)
 			if projectile_spawner.is_valid():
 				projectile_spawner.call(origin, target, dmg, kind, splash, 1.0, unit_provider)
-			if kind == "cannonball" and is_instance_valid(vfx_parent):
-				Vfx3D.spawn_fire_burst(vfx_parent, origin, 0.55)
+			if kind == "cannonball":
+				if is_instance_valid(vfx_parent):
+					Vfx3D.spawn_fire_burst(vfx_parent, origin, 0.55)
+				Sfx.play("cannon", 0.08, -7.0)
+			elif kind == "arrow":
+				Sfx.play("arrow", 0.12, -13.0)
 			_bounce_visual()
+
+
+func _check_trap_trigger() -> void:
+	var my_g: Vector2 = get_grid_center()
+	var units: Array = unit_provider.call()
+	var hit: bool = false
+	for u in units:
+		if is_instance_valid(u) and u.is_alive() and my_g.distance_to(u.get_grid_center()) <= 1.05:
+			hit = true
+			break
+	if not hit:
+		return
+	trap_armed = false
+	_alive = false
+	var dmg: float = float(def.get("trap_damage", 80.0)) * (1.0 + 0.2 * float(level - 1))
+	var rad: float = float(def.get("trap_radius", 1.4))
+	var slow_dur: float = float(def.get("slow_duration", 0.0))
+	for u in units:
+		if is_instance_valid(u) and u.is_alive() and my_g.distance_to(u.get_grid_center()) <= rad:
+			u.take_damage(dmg)
+			if slow_dur > 0.0 and u.has_method("apply_slow"):
+				u.apply_slow(slow_dur)
+	if is_instance_valid(vfx_parent):
+		if building_id == "fire_trap":
+			Vfx3D.spawn_fire_burst(vfx_parent, global_position, 1.65)
+			_spawn_scorch_crater(1.55)
+		else:
+			Vfx3D.spawn_rubble_burst(vfx_parent, global_position, Color("#737373"), false)
+	if on_shake.is_valid() and building_id == "fire_trap":
+		on_shake.call(0.65, 0.25)
+	Sfx.play("cannon" if building_id == "fire_trap" else "trap", 0.1, -5.0)
+	emit_signal("trap_triggered", self)
+	queue_free()
 
 
 func _find_nearest_unit() -> Node3D:
@@ -192,6 +265,7 @@ func _rebuild_visuals(animate_build: bool = false) -> void:
 			sn.scale = Vector3(sc_f, sc_f, sc_f)
 			sn.add_child(scaff.instantiate())
 			_visual_root.add_child(sn)
+			Sfx.play("build", 0.1, -8.0)
 			var t: SceneTreeTimer = get_tree().create_timer(0.55)
 			t.timeout.connect(func():
 				if is_instance_valid(self) and _alive:
@@ -227,7 +301,15 @@ func _populate_model() -> void:
 		_visual_root.add_child(custom.instantiate())
 		return
 
-	# 2. Load real sculpted KayKit CC0 medieval model (yellow=player/golden, red=enemy!)
+	# 2. Trap visuals (subtle in Raid so they surprise attackers, clear in Base mode!)
+	if building_id == "caltrop_trap":
+		_build_caltrop_visual()
+		return
+	if building_id == "fire_trap":
+		_build_fire_trap_visual()
+		return
+
+	# 3. Sculpted KayKit CC0 medieval models
 	var team: String = "red" if is_raid_target else "yellow"
 	var rel: String = ""
 	var sc: float = 1.0
@@ -241,7 +323,6 @@ func _populate_model() -> void:
 			var ns: bool = (wall_mask & 1) != 0 or (wall_mask & 4) != 0
 			var ew: bool = (wall_mask & 2) != 0 or (wall_mask & 8) != 0
 			if ns and ew:
-				# Iconic corner bastion watchtower at intersections!
 				rel = "buildings/building_tower_A_%s.gltf" % team
 				sc = 1.5
 			elif ns and not ew:
@@ -252,6 +333,15 @@ func _populate_model() -> void:
 				rel = "buildings/wall_straight.gltf"
 				sc = 1.04
 				rot_y = 0.0
+		"gate":
+			var g_ns: bool = (wall_mask & 1) != 0 or (wall_mask & 4) != 0
+			var g_ew: bool = (wall_mask & 2) != 0 or (wall_mask & 8) != 0
+			rel = "buildings/wall_straight_gate.gltf"
+			sc = 1.04
+			rot_y = 90.0 if (g_ns and not g_ew) else 0.0
+		"guard_house":
+			rel = "buildings/building_barracks_%s.gltf" % team
+			sc = 1.38
 		"archer_tower":
 			rel = "buildings/building_tower_A_%s.gltf" % team
 			sc = 1.98
@@ -285,7 +375,34 @@ func _populate_model() -> void:
 		holder.add_child(ps.instantiate())
 		_visual_root.add_child(holder)
 
-	# Extra charm: add a spinning windmill beside Farms!
+	# Empire-colored heraldic flag beside Keep so all 14 kingdoms show distinct colors!
+	if building_id == "keep":
+		var ban_c: Color = GameData.get_empire_color(empire_id, "banner", Color("#FACC15"))
+		var pole: MeshInstance3D = MeshInstance3D.new()
+		var pcm: CylinderMesh = CylinderMesh.new()
+		pcm.top_radius = 0.06
+		pcm.bottom_radius = 0.08
+		pcm.height = 8.6
+		pole.mesh = pcm
+		pole.position = Vector3(1.65, 4.3, 1.55)
+		var pm: StandardMaterial3D = StandardMaterial3D.new()
+		pm.albedo_color = Color("#4E342E")
+		pole.material_override = pm
+		_visual_root.add_child(pole)
+
+		var cloth: MeshInstance3D = MeshInstance3D.new()
+		var bm: BoxMesh = BoxMesh.new()
+		bm.size = Vector3(1.85, 0.95, 0.08)
+		cloth.mesh = bm
+		cloth.position = Vector3(2.6, 8.15, 1.55)
+		var cm: StandardMaterial3D = StandardMaterial3D.new()
+		cm.albedo_color = ban_c
+		cm.emission_enabled = true
+		cm.emission = ban_c
+		cm.emission_energy_multiplier = 0.35
+		cloth.material_override = cm
+		_visual_root.add_child(cloth)
+
 	if building_id == "farm":
 		var wm_ps: PackedScene = GameData.get_kaykit("buildings/building_windmill_yellow.gltf")
 		if wm_ps != null:
@@ -295,7 +412,6 @@ func _populate_model() -> void:
 			wm.add_child(wm_ps.instantiate())
 			_visual_root.add_child(wm)
 
-	# Extra charm: blazing Agni fire brazier + warm OmniLight3D on Fire Towers!
 	if building_id == "fire_tower":
 		_flame_node = MeshInstance3D.new()
 		var sm: SphereMesh = SphereMesh.new()
@@ -318,6 +434,60 @@ func _populate_model() -> void:
 		_fire_light.omni_range = 8.0
 		_fire_light.position = Vector3(0.0, 4.8, 0.0)
 		_visual_root.add_child(_fire_light)
+
+
+func _build_caltrop_visual() -> void:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.55, 0.57, 0.6, 0.45 if is_raid_target else 0.95)
+	if is_raid_target:
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.metallic = 0.75
+	mat.roughness = 0.35
+	for ox in [-0.45, 0.0, 0.45]:
+		for oz in [-0.45, 0.0, 0.45]:
+			if ox == 0.0 and oz == 0.0:
+				continue
+			var sp: MeshInstance3D = MeshInstance3D.new()
+			var cm: CylinderMesh = CylinderMesh.new()
+			cm.top_radius = 0.02
+			cm.bottom_radius = 0.14
+			cm.height = 0.42
+			cm.radial_segments = 4
+			sp.mesh = cm
+			sp.position = Vector3(ox, 0.2, oz)
+			sp.material_override = mat
+			_visual_root.add_child(sp)
+
+
+func _build_fire_trap_visual() -> void:
+	var base: MeshInstance3D = MeshInstance3D.new()
+	var cm: CylinderMesh = CylinderMesh.new()
+	cm.top_radius = 0.58
+	cm.bottom_radius = 0.68
+	cm.height = 0.18
+	cm.radial_segments = 10
+	base.mesh = cm
+	var bm: StandardMaterial3D = StandardMaterial3D.new()
+	bm.albedo_color = Color(0.28, 0.15, 0.1, 0.38 if is_raid_target else 0.95)
+	if is_raid_target:
+		bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	base.material_override = bm
+	base.position = Vector3(0.0, 0.09, 0.0)
+	_visual_root.add_child(base)
+
+	var core: MeshInstance3D = MeshInstance3D.new()
+	var sm: SphereMesh = SphereMesh.new()
+	sm.radius = 0.22
+	sm.height = 0.32
+	core.mesh = sm
+	var fm: StandardMaterial3D = StandardMaterial3D.new()
+	fm.albedo_color = Color("#F97316")
+	fm.emission_enabled = true
+	fm.emission = Color("#EF4444")
+	fm.emission_energy_multiplier = 1.6 if is_raid_target else 2.8
+	core.material_override = fm
+	core.position = Vector3(0.0, 0.2, 0.0)
+	_visual_root.add_child(core)
 
 
 func _build_range_ring() -> void:
@@ -344,6 +514,8 @@ func _build_range_ring() -> void:
 
 
 func _build_hp_bar() -> void:
+	if is_trap():
+		return
 	_hp_bar_root = Node3D.new()
 	var h_top: float = 8.6 if building_id == "keep" else (5.2 if building_id == "archer_tower" or building_id == "fire_tower" else 3.2)
 	_hp_bar_root.position = Vector3(0.0, h_top, 0.0)
