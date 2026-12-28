@@ -99,8 +99,63 @@ func get_kaykit(rel_path: String) -> PackedScene:
 	return load_cached_scene("res://assets/kaykit/" + rel_path)
 
 
+var _contact_shadow_mat: StandardMaterial3D = null
+var _contact_shadow_mesh: QuadMesh = null
+
+
 func get_cc0_extra(rel_path: String) -> PackedScene:
 	return load_cached_scene("res://assets/cc0_extra/" + rel_path)
+
+
+## Preload all combat GLBs at raid start so deploying units never stalls on disk I/O!
+func prewarm_raid_assets() -> Array:
+	var list: Array = [
+		"characters/Knight.glb",
+		"characters/Barbarian.glb",
+		"characters/Rogue_Hooded.glb",
+		"characters/Mage.glb",
+		"buildings/projectile_catapult.gltf",
+		"buildings/building_destroyed.gltf",
+	]
+	var loaded: Array = []
+	for p in list:
+		var sc: PackedScene = get_kaykit(str(p))
+		if sc != null:
+			loaded.append(sc)
+	for ep in ["Horse.glb", "Horse_White.glb", "war_elephant.glb", "battering_ram.glb", "war_chariot.glb", "iron_cannon.glb"]:
+		var esc: PackedScene = get_cc0_extra(str(ep))
+		if esc != null:
+			loaded.append(esc)
+	return loaded
+
+
+func get_contact_shadow_mesh() -> QuadMesh:
+	if _contact_shadow_mesh == null:
+		_contact_shadow_mesh = QuadMesh.new()
+		_contact_shadow_mesh.size = Vector2(1.0, 1.0)
+	return _contact_shadow_mesh
+
+
+func get_contact_shadow_material() -> StandardMaterial3D:
+	if _contact_shadow_mat != null:
+		return _contact_shadow_mat
+	var sz: int = 64
+	var img: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var half: float = float(sz - 1) * 0.5
+	for y in range(sz):
+		for x in range(sz):
+			var dx: float = (float(x) - half) / half
+			var dy: float = (float(y) - half) / half
+			var d: float = sqrt(dx * dx + dy * dy)
+			var a: float = pow(clampf(1.0 - d, 0.0, 1.0), 1.85) * 0.54
+			img.set_pixel(x, y, Color(0.05, 0.06, 0.04, a))
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	_contact_shadow_mat = mat
+	return mat
 
 
 ## Custom user override loader: drop any GLB in res://assets/models/<id>.glb to override KayKit.

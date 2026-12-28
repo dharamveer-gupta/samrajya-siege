@@ -274,7 +274,7 @@ func _process(delta: float) -> void:
 
 func _check_trap_trigger() -> void:
 	var my_g: Vector2 = get_grid_center()
-	var units: Array = unit_provider.call()
+	var units: Array = (unit_provider.call() as Array).duplicate()
 	var hit: bool = false
 	for u in units:
 		if is_instance_valid(u) and u.is_alive() and my_g.distance_to(u.get_grid_center()) <= 1.05:
@@ -361,6 +361,21 @@ func _rebuild_visuals(animate_build: bool = false) -> void:
 	_build_range_ring()
 	_build_hp_bar()
 	_build_collect_badge()
+	_build_contact_shadow()
+
+
+func _build_contact_shadow() -> void:
+	if is_trap():
+		return
+	var sh: MeshInstance3D = MeshInstance3D.new()
+	sh.mesh = GameData.get_contact_shadow_mesh()
+	sh.material_override = GameData.get_contact_shadow_material()
+	sh.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	var span: float = float(size) * TerrainBuilder3D.TILE_SIZE * 1.18
+	sh.position = Vector3(0.0, 0.03, 0.0)
+	sh.scale = Vector3(span, span, 1.0)
+	sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sh)
 
 
 func _build_collect_badge() -> void:

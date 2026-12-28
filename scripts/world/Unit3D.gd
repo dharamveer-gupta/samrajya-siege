@@ -1,17 +1,33 @@
 class_name Unit3D
 extends Node3D
 
-## True Castle Siege Unit Physics, Mounted Rigs & Smart Role AI:
-## - Weighted A* pathfinding via NavGrid3D (NO walking through intact walls or buildings!)
-## - Role-based targeting: Siege (Ram/Elephant) -> Walls/Gates, Cavalry -> Towers/Gold, Ranged -> shoots OVER walls
-## - Player rally ribbon + target-lock focus fire on specific enemy buildings/Keep
-## - Composite 3D mounts via SiegeModels3D: animated Quaternius Horses, PBR War Elephant, Chariot, Ram & Cannon
-## - Crowd separation steering, dust puffs, floating 3D damage/heal text & hit/death animations
+## High-FPS Castle Siege Unit Physics, Mounted Rigs & Smart Role AI:
+## - Static shared meshes/materials for rings, HP bars & dust puffs (near-zero allocation on deploy!)
+## - Budgeted flat-array A* pathfinding + staggered repathing + half-rate crowd separation
+## - Capped active floating damage texts & dust puffs to prevent rapid-deploy frame drops
 
 signal died(unit: Unit3D)
 
+const MAX_ACTIVE_FLOATS: int = 10
+const MAX_ACTIVE_DUST: int = 10
+
+static var _active_floats: int = 0
+static var _active_dust: int = 0
+static var _shared_cache_ready: bool = false
+static var _hp_bg_mesh: BoxMesh
+static var _hp_bg_mat: StandardMaterial3D
+static var _hp_fill_mesh: BoxMesh
+static var _hp_atk_mat: StandardMaterial3D
+static var _hp_def_mat: StandardMaterial3D
+static var _def_ring_mat: StandardMaterial3D
+static var _hero_ring_mat: StandardMaterial3D
+static var _rally_ring_mat: StandardMaterial3D
+static var _dust_mesh: SphereMesh
+static var _dust_mat: StandardMaterial3D
+static var _ring_meshes: Dictionary = {}
+
 var unit_id: String = "swordsman"
-var team: String = "attacker"  # "attacker" or "defender"
+var team: String = "attacker"
 var def: Dictionary = {}
 var role: String = "melee"
 var is_hero: bool = false
@@ -51,6 +67,7 @@ var _action_lock_timer: float = 0.0
 var _lunge_timer: float = 0.0
 var _bob_phase: float = 0.0
 var _dust_timer: float = 0.0
+var _sep_flip: int = 0
 var _patrol_target: Vector2 = Vector2.ZERO
 var _alive: bool = true
 var _dying: bool = false
@@ -64,7 +81,73 @@ var on_shake: Callable
 var vfx_parent: Node3D = null
 
 
+static func _ensure_shared_cache() -> void:
+	if _shared_cache_ready:
+		return
+	_shared_cache_ready = true
+
+	_hp_bg_mesh = BoxMesh.new()
+	_hp_bg_mesh.size = Vector3(0.95, 0.13, 0.06)
+	_hp_bg_mat = StandardMaterial3D.new()
+	_hp_bg_mat.albedo_color = Color(0.05, 0.05, 0.05)
+	_hp_bg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	_hp_fill_mesh = BoxMesh.new()
+	_hp_fill_mesh.size = Vector3(0.9, 0.09, 0.08)
+	_hp_atk_mat = StandardMaterial3D.new()
+	_hp_atk_mat.albedo_color = Color("#38BDF8")
+	_hp_atk_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_hp_def_mat = StandardMaterial3D.new()
+	_hp_def_mat.albedo_color = Color("#EF4444")
+	_hp_def_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	_def_ring_mat = StandardMaterial3D.new()
+	_def_ring_mat.albedo_color = Color("#EF4444")
+	_def_ring_mat.emission_enabled = true
+	_def_ring_mat.emission = Color("#EF4444")
+	_def_ring_mat.emission_energy_multiplier = 1.9
+	_def_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	_hero_ring_mat = StandardMaterial3D.new()
+	_hero_ring_mat.albedo_color = Color("#FACC15")
+	_hero_ring_mat.emission_enabled = true
+	_hero_ring_mat.emission = Color("#FACC15")
+	_hero_ring_mat.emission_energy_multiplier = 2.2
+	_hero_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	_rally_ring_mat = StandardMaterial3D.new()
+	_rally_ring_mat.albedo_color = Color("#38BDF8")
+	_rally_ring_mat.emission_enabled = true
+	_rally_ring_mat.emission = Color("#38BDF8")
+	_rally_ring_mat.emission_energy_multiplier = 2.5
+	_rally_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	_dust_mesh = SphereMesh.new()
+	_dust_mesh.radius = 0.18
+	_dust_mesh.height = 0.25
+	_dust_mesh.radial_segments = 5
+	_dust_mesh.rings = 3
+	_dust_mat = StandardMaterial3D.new()
+	_dust_mat.albedo_color = Color(0.84, 0.77, 0.62, 0.42)
+	_dust_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_dust_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+
+static func _get_ring_mesh(inner_r: float, outer_r: float) -> TorusMesh:
+	var key: String = "%.2f_%.2f" % [inner_r, outer_r]
+	if _ring_meshes.has(key):
+		return _ring_meshes[key] as TorusMesh
+	var tm: TorusMesh = TorusMesh.new()
+	tm.inner_radius = inner_r
+	tm.outer_radius = outer_r
+	tm.rings = 18
+	tm.ring_segments = 5
+	_ring_meshes[key] = tm
+	return tm
+
+
 func setup(p_unit_id: String, p_grid_pos: Vector2, p_empire_id: String, p_team: String = "attacker") -> void:
+	_ensure_shared_cache()
 	unit_id = p_unit_id
 	team = p_team
 	_empire_id = p_empire_id
@@ -104,12 +187,14 @@ func setup(p_unit_id: String, p_grid_pos: Vector2, p_empire_id: String, p_team: 
 	home_grid_pos = p_grid_pos
 	_patrol_target = p_grid_pos
 	_bob_phase = randf() * TAU
+	_sep_flip = randi() & 1
+	_repath_timer = randf_range(0.05, 0.30)  # stagger initial A* searches!
 	global_position = TerrainBuilder3D.grid_to_world(grid_pos.x, grid_pos.y)
 	_build_visual()
 
-	_visual.scale = Vector3(0.25, 0.25, 0.25)
+	_visual.scale = Vector3(0.32, 0.32, 0.32)
 	var tw: Tween = create_tween()
-	tw.tween_property(_visual, "scale", Vector3.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_visual, "scale", Vector3.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func get_grid_center() -> Vector2:
@@ -124,14 +209,14 @@ func set_rally_path(waypoints: Array, target_bld: Building3D = null) -> void:
 	rally_path = waypoints.duplicate()
 	locked_target = target_bld
 	_path.clear()
-	_repath_timer = 0.0
+	_repath_timer = randf_range(0.0, 0.18)
 	if is_instance_valid(_rally_ring):
 		_rally_ring.visible = true
 
 
 func invalidate_path() -> void:
 	_path.clear()
-	_repath_timer = 0.0
+	_repath_timer = randf_range(0.02, 0.38)
 
 
 func apply_slow(duration: float) -> void:
@@ -146,7 +231,7 @@ func take_damage(amount: float) -> void:
 		dmg *= 0.85
 	hp = maxf(0.0, hp - dmg)
 	_update_hp_bar()
-	if dmg >= 38.0:
+	if dmg >= 42.0:
 		_spawn_float_text("-%d" % int(roundf(dmg)), Color("#FCA5A5"))
 	if hp <= 0.0:
 		_die_with_animation()
@@ -168,8 +253,8 @@ func _die_with_animation() -> void:
 		var rtw: Tween = create_tween()
 		rtw.tween_property(_model_holder, "rotation:z", 0.48, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	var tw: Tween = create_tween()
-	tw.tween_interval(1.15)
-	tw.tween_property(self, "global_position:y", -1.45, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_interval(1.1)
+	tw.tween_property(self, "global_position:y", -1.45, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.finished.connect(func():
 		if is_instance_valid(self):
 			queue_free()
@@ -185,8 +270,9 @@ func heal(amount: float) -> void:
 
 
 func _spawn_float_text(txt: String, col: Color) -> void:
-	if not is_instance_valid(vfx_parent):
+	if not is_instance_valid(vfx_parent) or _active_floats >= MAX_ACTIVE_FLOATS:
 		return
+	_active_floats += 1
 	var lbl: Label3D = Label3D.new()
 	lbl.text = txt
 	lbl.modulate = col
@@ -198,40 +284,34 @@ func _spawn_float_text(txt: String, col: Color) -> void:
 	lbl.global_position = global_position + Vector3(randf_range(-0.35, 0.35), _bar_height + 0.3, randf_range(-0.35, 0.35))
 	var tw: Tween = lbl.create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(lbl, "global_position:y", lbl.global_position.y + 1.8, 0.72)
-	tw.tween_property(lbl, "modulate:a", 0.0, 0.72)
+	tw.tween_property(lbl, "global_position:y", lbl.global_position.y + 1.65, 0.65)
+	tw.tween_property(lbl, "modulate:a", 0.0, 0.65)
 	tw.finished.connect(func():
+		_active_floats = maxi(0, _active_floats - 1)
 		if is_instance_valid(lbl):
 			lbl.queue_free()
 	)
 
 
 func _spawn_dust_puff() -> void:
-	if not is_instance_valid(vfx_parent):
+	if not is_instance_valid(vfx_parent) or _active_dust >= MAX_ACTIVE_DUST:
 		return
+	_active_dust += 1
 	var p: MeshInstance3D = MeshInstance3D.new()
-	var sm: SphereMesh = SphereMesh.new()
-	var rad: float = 0.24 if _rig_style == "elephant" or _rig_style == "ram" else 0.16
-	sm.radius = rad
-	sm.height = rad * 1.4
-	sm.radial_segments = 6
-	sm.rings = 4
-	p.mesh = sm
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_color = Color(0.84, 0.77, 0.62, 0.45)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	p.material_override = mat
+	p.mesh = _dust_mesh
+	p.material_override = _dust_mat
+	var sc0: float = 1.25 if (_rig_style == "elephant" or _rig_style == "ram") else 0.9
+	p.scale = Vector3(sc0, sc0, sc0)
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var back: Vector3 = _visual.global_transform.basis.z * 0.55
 	vfx_parent.add_child(p)
 	p.global_position = global_position + back + Vector3(randf_range(-0.22, 0.22), 0.16, randf_range(-0.22, 0.22))
 	var tw: Tween = p.create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(p, "scale", Vector3(1.9, 1.4, 1.9), 0.42)
-	tw.tween_property(p, "global_position:y", 0.62, 0.42)
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.42)
+	tw.tween_property(p, "scale", Vector3(sc0 * 1.9, sc0 * 1.35, sc0 * 1.9), 0.38)
+	tw.tween_property(p, "global_position:y", 0.62, 0.38)
 	tw.finished.connect(func():
+		_active_dust = maxi(0, _active_dust - 1)
 		if is_instance_valid(p):
 			p.queue_free()
 	)
@@ -258,11 +338,11 @@ func trigger_hero_ability() -> bool:
 				a.speed_buff_timer = 5.0
 	else:
 		if building_provider.is_valid():
-			for b in building_provider.call():
+			for b in (building_provider.call() as Array).duplicate():
 				if is_instance_valid(b) and b.is_alive() and not b.is_trap() and grid_pos.distance_to(b.get_grid_center()) <= radius:
 					b.take_damage(power)
 		if enemy_unit_provider.is_valid():
-			for eu in enemy_unit_provider.call():
+			for eu in (enemy_unit_provider.call() as Array).duplicate():
 				if is_instance_valid(eu) and eu.is_alive() and grid_pos.distance_to(eu.grid_pos) <= radius:
 					eu.take_damage(power * 0.65)
 		if on_shake.is_valid():
@@ -295,27 +375,26 @@ func _process(delta: float) -> void:
 	else:
 		moving = _tick_attacker(delta, eff_speed)
 
-	# Crowd separation so squads spread naturally instead of collapsing into one spot
-	_apply_separation(delta)
+	# Compute crowd separation every other frame for smooth large-army FPS
+	_sep_flip = 1 - _sep_flip
+	if _sep_flip == 0:
+		_apply_separation(delta * 2.0)
 	global_position = TerrainBuilder3D.grid_to_world(grid_pos.x, grid_pos.y)
-
 	_update_locomotion_visuals(delta, moving, eff_speed)
 
 
 func _update_locomotion_visuals(delta: float, moving: bool, eff_speed: float) -> void:
 	if moving and (_rig_style == "cavalry" or _rig_style == "elephant" or _rig_style == "chariot" or _rig_style == "ram"):
 		if _dust_timer <= 0.0:
-			_dust_timer = 0.28 if _rig_style == "cavalry" or _rig_style == "chariot" else 0.42
+			_dust_timer = 0.36 if _rig_style == "cavalry" or _rig_style == "chariot" else 0.52
 			_spawn_dust_puff()
 
-	# Rider / infantry animation loop
 	if _action_lock_timer <= 0.0:
 		if _rig_style == "cavalry" or _rig_style == "chariot" or _rig_style == "elephant":
 			_play_loop("Idle")
 		else:
 			_play_loop("Running_A" if moving else "Idle")
 
-	# Animated Quaternius Horse mount clips (Gallop / Walk / Idle)
 	if _mount_anims.size() > 0:
 		var mclip: String = "AnimalArmature|Idle"
 		if moving:
@@ -323,7 +402,6 @@ func _update_locomotion_visuals(delta: float, moving: bool, eff_speed: float) ->
 		if _lunge_timer <= 0.0:
 			_play_mount_clip(mclip, true)
 
-	# Procedural weight/stomp/lunge juice on rigid PBR siege rigs
 	_model_holder.position = Vector3.ZERO
 	_model_holder.rotation = Vector3(0.0, PI, 0.0)
 	if moving:
@@ -360,7 +438,6 @@ func _tick_defender(delta: float, eff_speed: float) -> bool:
 			return false
 		return _move_along_astar(foe.grid_pos, null, delta, eff_speed)
 
-	# Patrol around Guard House / home post
 	if grid_pos.distance_to(_patrol_target) <= 0.45:
 		if randf() < delta * 0.45:
 			_patrol_target = home_grid_pos + Vector2(randf_range(-1.8, 1.8), randf_range(-1.8, 1.8))
@@ -371,7 +448,6 @@ func _tick_defender(delta: float, eff_speed: float) -> bool:
 
 
 func _tick_attacker(delta: float, eff_speed: float) -> bool:
-	# 1. Player-drawn rally waypoints take priority (smash blocking walls along the path!)
 	if rally_path.size() > 0:
 		var wp: Vector2 = rally_path[0]
 		if wp.distance_to(grid_pos) <= 0.55 or (is_instance_valid(locked_target) and grid_pos.distance_to(locked_target.get_grid_center()) - float(locked_target.size) * 0.45 <= attack_range):
@@ -381,7 +457,6 @@ func _tick_attacker(delta: float, eff_speed: float) -> bool:
 		else:
 			return _try_step_or_breach(wp, delta, eff_speed)
 
-	# 2. Player-locked specific enemy building / Keep target takes precedence over wandering!
 	if is_instance_valid(locked_target) and locked_target.is_alive():
 		var ltg: Vector2 = locked_target.get_grid_center()
 		var ldist: float = grid_pos.distance_to(ltg) - float(locked_target.size) * 0.45
@@ -393,7 +468,6 @@ func _tick_attacker(delta: float, eff_speed: float) -> bool:
 			return false
 		return _move_along_astar(ltg, locked_target, delta, eff_speed)
 
-	# 3. Engage nearby intercepting defenders (non-ram troops fight back!)
 	if unit_id != "ram":
 		var aggro: float = attack_range if projectile_kind != "" else (2.4 if role == "cavalry" else 3.0)
 		var def_foe: Unit3D = _find_nearest_enemy_unit(aggro)
@@ -416,7 +490,6 @@ func _tick_attacker(delta: float, eff_speed: float) -> bool:
 				return false
 			return _move_along_astar(def_foe.grid_pos, null, delta, eff_speed)
 
-	# 4. Acquire smart role-based building target!
 	if not building_provider.is_valid():
 		return false
 	var target: Building3D = _find_target_building()
@@ -436,11 +509,11 @@ func _tick_attacker(delta: float, eff_speed: float) -> bool:
 func _move_along_astar(goal_g: Vector2, ignore_bld: Building3D, delta: float, eff_speed: float) -> bool:
 	if nav_grid == null:
 		return _try_step_or_breach(goal_g, delta, eff_speed)
-	if _path.is_empty() or _repath_timer <= 0.0:
+	if (_path.is_empty() or _repath_timer <= 0.0) and nav_grid.consume_budget():
 		_path = nav_grid.find_path(grid_pos, goal_g, team == "defender", wall_multiplier > 1.0, ignore_bld)
-		_repath_timer = 0.55
+		_repath_timer = randf_range(0.70, 1.15)
 	if _path.is_empty():
-		return false
+		return _try_step_or_breach(goal_g, delta, eff_speed)
 	var nxt: Vector2 = _path[0] as Vector2
 	if grid_pos.distance_to(nxt) <= 0.25:
 		_path.pop_front()
@@ -480,12 +553,14 @@ func _apply_separation(delta: float) -> void:
 		return
 	var push: Vector2 = Vector2.ZERO
 	var min_sep: float = 0.85 if (_rig_style == "elephant" or _rig_style == "ram" or _rig_style == "chariot") else (0.76 if is_hero or _rig_style == "cavalry" else 0.58)
+	var min_sep_sq: float = min_sep * min_sep
 	for other in unit_provider.call():
 		if other == self or not is_instance_valid(other) or not other.is_alive():
 			continue
 		var diff: Vector2 = grid_pos - other.grid_pos
-		var d: float = diff.length()
-		if d > 0.001 and d < min_sep:
+		var d2: float = diff.length_squared()
+		if d2 > 0.0001 and d2 < min_sep_sq:
+			var d: float = sqrt(d2)
 			push += (diff / d) * ((min_sep - d) / min_sep)
 	if push.length_squared() > 0.001:
 		var cand: Vector2 = grid_pos + push.limit_length(1.2) * delta * 1.45
@@ -517,7 +592,7 @@ func _attack_building(target: Building3D) -> void:
 			if is_instance_valid(vfx_parent):
 				Vfx3D.spawn_rubble_burst(vfx_parent, target.global_position + Vector3(0.0, 0.8, 0.0), Color("#D6C7A8"), false)
 			if on_shake.is_valid():
-				on_shake.call(0.26, 0.12)
+				on_shake.call(0.24, 0.11)
 		Sfx.play("collapse" if (_rig_style == "ram" or _rig_style == "elephant") else "sword", 0.14, -12.0)
 
 
@@ -525,13 +600,13 @@ func _find_nearest_enemy_unit(max_range: float) -> Unit3D:
 	if not enemy_unit_provider.is_valid():
 		return null
 	var best: Unit3D = null
-	var best_d: float = max_range
+	var best_d2: float = max_range * max_range
 	for u in enemy_unit_provider.call():
 		if not is_instance_valid(u) or not u.is_alive():
 			continue
-		var d: float = grid_pos.distance_to(u.grid_pos)
-		if d <= best_d:
-			best_d = d
+		var d2: float = grid_pos.distance_squared_to(u.grid_pos)
+		if d2 <= best_d2:
+			best_d2 = d2
 			best = u
 	return best
 
@@ -559,7 +634,6 @@ func _find_target_building() -> Building3D:
 			elif bid == "archer_tower" or bid == "cannon_tower" or bid == "fire_tower":
 				bias = -1.2
 		elif is_raider:
-			# Cavalry hunts Towers, Gold Mints & Keep while preferring breaches over walls!
 			if bid == "archer_tower" or bid == "cannon_tower" or bid == "fire_tower" or bid == "gold_mint":
 				bias = -3.4
 			elif bid == "keep":
@@ -567,7 +641,6 @@ func _find_target_building() -> Building3D:
 			elif is_wall:
 				bias = 5.0
 		elif is_ranged:
-			# Ranged units shoot right OVER walls — strongly prefer towers/buildings inside!
 			if is_wall:
 				bias = 8.5
 			elif bid == "archer_tower" or bid == "cannon_tower" or bid == "fire_tower":
@@ -642,53 +715,29 @@ func _build_visual() -> void:
 	_play_loop("Idle")
 	_play_mount_clip("AnimalArmature|Idle", true)
 
-	# Crimson ring under enemy garrison defenders
 	if team == "defender":
 		var dr: MeshInstance3D = MeshInstance3D.new()
-		var dtm: TorusMesh = TorusMesh.new()
-		dtm.inner_radius = 0.56
-		dtm.outer_radius = 0.72
-		dr.mesh = dtm
-		dr.position = Vector3(0.0, 0.08, 0.0)
-		var dm: StandardMaterial3D = StandardMaterial3D.new()
-		dm.albedo_color = Color("#EF4444")
-		dm.emission_enabled = true
-		dm.emission = Color("#EF4444")
-		dm.emission_energy_multiplier = 2.0
-		dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		dr.material_override = dm
+		dr.mesh = _get_ring_mesh(0.56, 0.72)
+		dr.position = Vector3(0.0, 0.07, 0.0)
+		dr.material_override = _def_ring_mat
+		dr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(dr)
 
 	if is_hero:
 		var hr: MeshInstance3D = MeshInstance3D.new()
-		var htm: TorusMesh = TorusMesh.new()
-		htm.inner_radius = 0.85 if _rig_style == "cavalry" else 0.72
-		htm.outer_radius = 1.05 if _rig_style == "cavalry" else 0.90
-		hr.mesh = htm
-		hr.position = Vector3(0.0, 0.09, 0.0)
-		var hm: StandardMaterial3D = StandardMaterial3D.new()
-		hm.albedo_color = Color("#FACC15")
-		hm.emission_enabled = true
-		hm.emission = Color("#FACC15")
-		hm.emission_energy_multiplier = 2.4
-		hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		hr.material_override = hm
+		var ir: float = 0.85 if _rig_style == "cavalry" else 0.72
+		hr.mesh = _get_ring_mesh(ir, ir + 0.18)
+		hr.position = Vector3(0.0, 0.08, 0.0)
+		hr.material_override = _hero_ring_mat
+		hr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(hr)
 
 	_rally_ring = MeshInstance3D.new()
-	var rtm: TorusMesh = TorusMesh.new()
 	var base_r: float = 1.08 if (_rig_style == "elephant" or _rig_style == "ram" or _rig_style == "chariot") else (0.95 if is_hero or _rig_style == "cavalry" else 0.62)
-	rtm.inner_radius = base_r
-	rtm.outer_radius = base_r + 0.17
-	_rally_ring.mesh = rtm
-	_rally_ring.position = Vector3(0.0, 0.1, 0.0)
-	var rm: StandardMaterial3D = StandardMaterial3D.new()
-	rm.albedo_color = Color("#38BDF8")
-	rm.emission_enabled = true
-	rm.emission = Color("#38BDF8")
-	rm.emission_energy_multiplier = 2.8
-	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_rally_ring.material_override = rm
+	_rally_ring.mesh = _get_ring_mesh(base_r, base_r + 0.17)
+	_rally_ring.position = Vector3(0.0, 0.09, 0.0)
+	_rally_ring.material_override = _rally_ring_mat
+	_rally_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_rally_ring.visible = false
 	add_child(_rally_ring)
 
@@ -698,25 +747,15 @@ func _build_visual() -> void:
 	add_child(_hp_root)
 
 	var bg: MeshInstance3D = MeshInstance3D.new()
-	var bgm: BoxMesh = BoxMesh.new()
-	bgm.size = Vector3(0.95, 0.13, 0.06)
-	bg.mesh = bgm
-	var bgm_mat: StandardMaterial3D = StandardMaterial3D.new()
-	bgm_mat.albedo_color = Color(0.05, 0.05, 0.05)
-	bgm_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bg.material_override = bgm_mat
+	bg.mesh = _hp_bg_mesh
+	bg.material_override = _hp_bg_mat
 	bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_hp_root.add_child(bg)
 
 	_hp_fill = MeshInstance3D.new()
-	var fm: BoxMesh = BoxMesh.new()
-	fm.size = Vector3(0.9, 0.09, 0.08)
-	_hp_fill.mesh = fm
+	_hp_fill.mesh = _hp_fill_mesh
 	_hp_fill.position = Vector3(0.0, 0.0, 0.01)
-	var fmat: StandardMaterial3D = StandardMaterial3D.new()
-	fmat.albedo_color = Color("#EF4444") if team == "defender" else Color("#38BDF8")
-	fmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_hp_fill.material_override = fmat
+	_hp_fill.material_override = _hp_def_mat if team == "defender" else _hp_atk_mat
 	_hp_fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_hp_root.add_child(_hp_fill)
 

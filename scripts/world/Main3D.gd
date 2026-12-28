@@ -67,37 +67,45 @@ func _ready() -> void:
 
 
 func _setup_lighting_and_sky() -> void:
-	# Golden sunlit Age of Empires: Castle Siege sky & warm atmospheric depth
+	# Unified sunlit golden-hour atmosphere with film color grading & subtle bloom
 	var env: Environment = Environment.new()
 	var sky: Sky = Sky.new()
 	var smat: ProceduralSkyMaterial = ProceduralSkyMaterial.new()
-	smat.sky_top_color = Color("#3F86D8")
-	smat.sky_horizon_color = Color("#F2DFBA")
-	smat.ground_bottom_color = Color("#20637A")
-	smat.ground_horizon_color = Color("#C8DBCB")
+	smat.sky_top_color = Color("#2D73C9")
+	smat.sky_horizon_color = Color("#F5DFB5")
+	smat.ground_bottom_color = Color("#1B5A70")
+	smat.ground_horizon_color = Color("#C8D9C7")
 	sky.sky_material = smat
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#EFE6CE")
-	env.ambient_light_energy = 0.65
+	env.ambient_light_color = Color("#C9D9F0")
+	env.ambient_light_energy = 0.56
 	env.fog_enabled = true
-	env.fog_light_color = Color("#DCE6DD")
-	env.fog_density = 0.0036
+	env.fog_light_color = Color("#E4E2D0")
+	env.fog_density = 0.0040
+	env.glow_enabled = true
+	env.glow_intensity = 0.30
+	env.glow_bloom = 0.06
+	env.glow_hdr_threshold = 1.25
+	env.adjustment_enabled = true
+	env.adjustment_brightness = 1.03
+	env.adjustment_contrast = 1.08
+	env.adjustment_saturation = 1.12
 
 	var we: WorldEnvironment = WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 
-	# Warm crisp afternoon sunlight casting real soft shadows across castles & trees
+	# Warm golden afternoon sun with crisp 1024px mobile-optimized soft shadows
 	var sun: DirectionalLight3D = DirectionalLight3D.new()
-	sun.light_color = Color("#FFF2CC")
-	sun.light_energy = 1.6
-	sun.rotation_degrees = Vector3(-44.0, -34.0, 0.0)
+	sun.light_color = Color("#FFECC0")
+	sun.light_energy = 1.72
+	sun.rotation_degrees = Vector3(-39.0, -32.0, 0.0)
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 110.0
+	sun.directional_shadow_max_distance = 92.0
 	add_child(sun)
 
 

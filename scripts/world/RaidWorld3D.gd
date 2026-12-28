@@ -35,6 +35,7 @@ var _target_reticle_bld: Building3D = null
 var _nav_grid: NavGrid3D = NavGrid3D.new()
 
 var _buildings: Array = []
+var _live_buildings: Array = []
 var _attackers: Array = []
 var _defenders: Array = []
 var _initial_building_count: int = 0
@@ -212,6 +213,7 @@ func start_campaign(campaign_id: String) -> void:
 		_buildings.append(b)
 		if not b.is_trap():
 			scored_buildings += 1
+			_live_buildings.append(b)
 		if b.building_id == "guard_house":
 			guard_spawns.append({"pos": b.get_grid_center(), "count": int(b.def.get("garrison_count", 3))})
 		elif b.building_id == "keep":
@@ -243,8 +245,30 @@ func start_campaign(campaign_id: String) -> void:
 	}
 	selected_deploy_id = "swordsman"
 	_deploy_overlay.visible = true
+	_prewarm_shaders()
 	Sfx.play("horn", 0.03, -6.0)
 	_emit_hud()
+
+
+func _prewarm_shaders() -> void:
+	# Instantiate every troop/siege GLB briefly at tiny scale inside camera view so Android Vulkan
+	# compiles all shaders during raid entry instead of hitching on the player's first rapid tap!
+	var scenes: Array = GameData.prewarm_raid_assets()
+	if scenes.is_empty():
+		return
+	var warm: Node3D = Node3D.new()
+	warm.scale = Vector3(0.002, 0.002, 0.002)
+	_fx_layer.add_child(warm)
+	warm.position = Vector3(0.0, 0.5, 0.0)
+	for sc in scenes:
+		var ps: PackedScene = sc as PackedScene
+		if ps != null:
+			warm.add_child(ps.instantiate())
+	var t: SceneTreeTimer = get_tree().create_timer(0.18)
+	t.timeout.connect(func():
+		if is_instance_valid(warm):
+			warm.queue_free()
+	)
 
 
 func _find_open_spawn_near(center: Vector2, spread: float) -> Vector2:
@@ -292,6 +316,7 @@ func _clear_world() -> void:
 		if is_instance_valid(b):
 			b.queue_free()
 	_buildings.clear()
+	_live_buildings.clear()
 	for u in _attackers:
 		if is_instance_valid(u):
 			u.queue_free()
@@ -336,27 +361,15 @@ func retreat_raid() -> void:
 
 
 func _get_live_attackers() -> Array:
-	var out: Array = []
-	for u in _attackers:
-		if is_instance_valid(u) and u.is_alive():
-			out.append(u)
-	return out
+	return _attackers
 
 
 func _get_live_defenders() -> Array:
-	var out: Array = []
-	for d in _defenders:
-		if is_instance_valid(d) and d.is_alive():
-			out.append(d)
-	return out
+	return _defenders
 
 
 func _get_live_buildings() -> Array:
-	var out: Array = []
-	for b in _buildings:
-		if is_instance_valid(b) and b.is_alive() and not b.is_trap():
-			out.append(b)
-	return out
+	return _live_buildings
 
 
 func _spawn_projectile(start_pos: Vector3, target: Node3D, dmg: float, kind: String, splash: float, wall_mult: float, provider: Callable) -> void:
@@ -369,6 +382,7 @@ func _on_building_destroyed(b: Building3D) -> void:
 	if b == _target_reticle_bld:
 		_target_reticle_bld = null
 		_target_reticle.visible = false
+	_live_buildings.erase(b)
 	if not b.is_trap():
 		_destroyed_count += 1
 	_nav_grid.rebuild(_buildings)
@@ -455,6 +469,7 @@ func _finish_raid() -> void:
 func _process(delta: float) -> void:
 	if not visible or GameState.mode != "RAID":
 		return
+	_nav_grid.reset_frame_budget(2)
 	if _rally_visual_timer > 0.0 and not _drawing_rally:
 		_rally_visual_timer = maxf(0.0, _rally_visual_timer - delta)
 		if _rally_visual_timer <= 0.0:

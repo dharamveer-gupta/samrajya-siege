@@ -1,7 +1,15 @@
 class_name Projectile3D
 extends Node3D
 
-## Parabolic 3D arrows, tumbling KayKit catapult boulders, and blazing firepots with VFX bursts!
+## Parabolic 3D arrows, tumbling KayKit catapult boulders, and blazing firepots
+## using statically cached meshes/materials so volleys stay allocation-free at 60 FPS!
+
+static var _arrow_mesh: CylinderMesh = null
+static var _arrow_mat: StandardMaterial3D = null
+static var _fire_mesh: SphereMesh = null
+static var _fire_mat: StandardMaterial3D = null
+static var _ball_mesh: SphereMesh = null
+static var _ball_mat: StandardMaterial3D = null
 
 var start_pos: Vector3 = Vector3.ZERO
 var target_pos: Vector3 = Vector3.ZERO
@@ -14,6 +22,42 @@ var splash_radius_tiles: float = 0.0
 var projectile_kind: String = "arrow"
 var wall_multiplier: float = 1.0
 var targets_provider: Callable
+
+
+static func _ensure_cache() -> void:
+	if _arrow_mesh == null:
+		_arrow_mesh = CylinderMesh.new()
+		_arrow_mesh.top_radius = 0.035
+		_arrow_mesh.bottom_radius = 0.035
+		_arrow_mesh.height = 1.0
+		_arrow_mesh.radial_segments = 5
+		_arrow_mat = StandardMaterial3D.new()
+		_arrow_mat.albedo_color = Color("#FEF08A")
+		_arrow_mat.emission_enabled = true
+		_arrow_mat.emission = Color("#F59E0B")
+		_arrow_mat.emission_energy_multiplier = 1.6
+		_arrow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+		_fire_mesh = SphereMesh.new()
+		_fire_mesh.radius = 0.30
+		_fire_mesh.height = 0.60
+		_fire_mesh.radial_segments = 7
+		_fire_mesh.rings = 4
+		_fire_mat = StandardMaterial3D.new()
+		_fire_mat.albedo_color = Color("#FF6A00")
+		_fire_mat.emission_enabled = true
+		_fire_mat.emission = Color("#FF7A18")
+		_fire_mat.emission_energy_multiplier = 3.2
+		_fire_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+		_ball_mesh = SphereMesh.new()
+		_ball_mesh.radius = 0.28
+		_ball_mesh.height = 0.56
+		_ball_mesh.radial_segments = 7
+		_ball_mesh.rings = 4
+		_ball_mat = StandardMaterial3D.new()
+		_ball_mat.albedo_color = Color("#374151")
+		_ball_mat.roughness = 0.65
 
 
 func setup(
@@ -52,35 +96,19 @@ func _build_mesh() -> void:
 			add_child(bn)
 			return
 
+	_ensure_cache()
 	var mi: MeshInstance3D = MeshInstance3D.new()
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if projectile_kind == "arrow":
-		var cm: CylinderMesh = CylinderMesh.new()
-		cm.top_radius = 0.035
-		cm.bottom_radius = 0.035
-		cm.height = 1.0
-		mi.mesh = cm
+		mi.mesh = _arrow_mesh
 		mi.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-		mat.albedo_color = Color("#FEF08A")
-		mat.emission_enabled = true
-		mat.emission = Color("#F59E0B")
-		mat.emission_energy_multiplier = 1.5
+		mi.material_override = _arrow_mat
 	elif projectile_kind == "fire":
-		var sm: SphereMesh = SphereMesh.new()
-		sm.radius = 0.32
-		sm.height = 0.64
-		mi.mesh = sm
-		mat.albedo_color = Color("#FF6A00")
-		mat.emission_enabled = true
-		mat.emission = Color("#FF7A18")
-		mat.emission_energy_multiplier = 3.6
+		mi.mesh = _fire_mesh
+		mi.material_override = _fire_mat
 	else:
-		var sm: SphereMesh = SphereMesh.new()
-		sm.radius = 0.28
-		sm.height = 0.56
-		mi.mesh = sm
-		mat.albedo_color = Color("#374151")
-	mi.material_override = mat
+		mi.mesh = _ball_mesh
+		mi.material_override = _ball_mat
 	add_child(mi)
 
 
@@ -106,7 +134,7 @@ func _process(delta: float) -> void:
 func _impact() -> void:
 	if splash_radius_tiles > 0.0 and targets_provider.is_valid():
 		var impact_g: Vector2 = TerrainBuilder3D.world_to_grid(target_pos)
-		var list: Array = targets_provider.call()
+		var list: Array = (targets_provider.call() as Array).duplicate()
 		for cand in list:
 			if not is_instance_valid(cand):
 				continue
@@ -114,12 +142,12 @@ func _impact() -> void:
 			if cg.distance_to(impact_g) <= splash_radius_tiles:
 				_deal(cand, damage)
 		if get_parent() is Node3D:
-			Vfx3D.spawn_fire_burst(get_parent() as Node3D, target_pos, 1.2)
+			Vfx3D.spawn_fire_burst(get_parent() as Node3D, target_pos, 1.1)
 	else:
 		if is_instance_valid(target_node):
 			_deal(target_node, damage)
 		if projectile_kind != "arrow" and get_parent() is Node3D:
-			Vfx3D.spawn_fire_burst(get_parent() as Node3D, target_pos, 0.9)
+			Vfx3D.spawn_fire_burst(get_parent() as Node3D, target_pos, 0.85)
 	queue_free()
 
 

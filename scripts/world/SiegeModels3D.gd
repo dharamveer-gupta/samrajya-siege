@@ -1,20 +1,75 @@
 class_name SiegeModels3D
 extends RefCounted
 
-## Builds high-detail composite 3D troop & siege weapon rigs using verified CC0 1.0 assets:
-## - Cavalry & Mounted Heroes: Quaternius animated Horse/Horse_White + empire barding + lance + rigged KayKit rider
-## - War Elephant: Realistic PBR armored war_elephant.glb (built-in howdah) + rigged KayKit archer + waving pennant
-## - Ratha War Chariot: war_chariot.glb hitched to 2 animated Quaternius horses + wooden yoke + rigged KayKit archer
-## - Battering Ram: Realistic PBR roofed timber battering_ram.glb + empire pennant
-## - Rocket Cart / Artillery: iron_cannon.glb + glowing rocket rack + rigged KayKit gunner
-## Returns a Dictionary containing:
-##   "rider_anim": AnimationPlayer (or null)
-##   "mount_anims": Array[AnimationPlayer]
-##   "style": String ("foot" | "cavalry" | "elephant" | "chariot" | "ram" | "cannon")
-##   "bar_height": float
+## Builds high-detail composite 3D troop & siege weapon rigs using verified CC0 1.0 assets
+## with statically cached meshes/materials AND grounded contact blob shadows beneath every unit!
 
 const MOUNTED_HERO_IDS: Array = ["hero_sikh", "hero_rajput", "hero_maratha", "hero_roman", "hero_gupta", "hero_vijayanagara"]
 const WHITE_HORSE_IDS: Array = ["gupta_lancer", "hero_gupta", "hero_roman", "hero_sikh"]
+
+static var _mat_cache: Dictionary = {}
+static var _mesh_cache: Dictionary = {}
+
+
+static func _get_mat(key: String, col: Color, metallic: float = 0.0, roughness: float = 0.78, emit_e: float = 0.0, unshaded: bool = false) -> StandardMaterial3D:
+	if _mat_cache.has(key):
+		return _mat_cache[key] as StandardMaterial3D
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_color = col
+	m.metallic = metallic
+	m.roughness = roughness
+	if unshaded:
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	if emit_e > 0.0:
+		m.emission_enabled = true
+		m.emission = col
+		m.emission_energy_multiplier = emit_e
+	_mat_cache[key] = m
+	return m
+
+
+static func _get_box(key: String, sz: Vector3) -> BoxMesh:
+	if _mesh_cache.has(key):
+		return _mesh_cache[key] as BoxMesh
+	var b: BoxMesh = BoxMesh.new()
+	b.size = sz
+	_mesh_cache[key] = b
+	return b
+
+
+static func _get_cyl(key: String, r_top: float, r_bot: float, h: float) -> CylinderMesh:
+	if _mesh_cache.has(key):
+		return _mesh_cache[key] as CylinderMesh
+	var c: CylinderMesh = CylinderMesh.new()
+	c.top_radius = r_top
+	c.bottom_radius = r_bot
+	c.height = h
+	c.radial_segments = 6
+	_mesh_cache[key] = c
+	return c
+
+
+static func _get_sphere(key: String, r: float) -> SphereMesh:
+	if _mesh_cache.has(key):
+		return _mesh_cache[key] as SphereMesh
+	var s: SphereMesh = SphereMesh.new()
+	s.radius = r
+	s.height = r * 2.0
+	s.radial_segments = 6
+	s.rings = 3
+	_mesh_cache[key] = s
+	return s
+
+
+static func _add_contact_shadow(parent: Node3D, sx: float, sz: float, offset_z: float = 0.0) -> void:
+	var sh: MeshInstance3D = MeshInstance3D.new()
+	sh.mesh = GameData.get_contact_shadow_mesh()
+	sh.material_override = GameData.get_contact_shadow_material()
+	sh.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	sh.position = Vector3(0.0, 0.04, offset_z)
+	sh.scale = Vector3(sx, sz, 1.0)
+	sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(sh)
 
 
 static func is_mounted_unit(unit_id: String, role: String) -> bool:
@@ -40,21 +95,22 @@ static func build_unit_rig(
 	var trim_c: Color = Color("#FCA5A5") if team == "defender" else GameData.get_empire_color(empire_id, "trim", Color("#FEF08A"))
 	var role: String = str(def.get("role", "melee"))
 
-	# Custom user drop-in GLB override always wins
 	var custom_ps: PackedScene = GameData.get_model_scene(unit_id)
 	if custom_ps != null:
 		var cinst: Node = custom_ps.instantiate()
 		parent.add_child(cinst)
+		_add_contact_shadow(parent, 1.6, 1.6)
 		var caps: Array = cinst.find_children("*", "AnimationPlayer", true, false)
 		if caps.size() > 0:
 			result["rider_anim"] = caps[0] as AnimationPlayer
 		result["bar_height"] = 3.2 if (is_hero or unit_id == "war_elephant" or unit_id == "ram") else 2.4
 		return result
 
-	# 1. War Elephant (Gaja) — armored PBR elephant + built-in howdah + KayKit archer on top!
+	# 1. War Elephant (Gaja)
 	if unit_id == "war_elephant":
 		result["style"] = "elephant"
 		result["bar_height"] = 4.35
+		_add_contact_shadow(parent, 2.35, 3.35)
 		var eps: PackedScene = GameData.get_cc0_extra("war_elephant.glb")
 		if eps != null:
 			var sc_e: float = 1.68
@@ -63,7 +119,6 @@ static func build_unit_rig(
 			eh.position = Vector3(0.0, 0.927 * sc_e, 0.0)
 			eh.add_child(eps.instantiate())
 			parent.add_child(eh)
-		# Archer standing inside the wooden howdah tower
 		var aps: PackedScene = GameData.get_kaykit("characters/Rogue_Hooded.glb")
 		if aps != null:
 			var ah: Node3D = Node3D.new()
@@ -78,10 +133,11 @@ static func build_unit_rig(
 		_add_pennant(parent, Vector3(0.46, 2.15, -0.62), 1.65, banner_c, trim_c)
 		return result
 
-	# 2. Battering Ram — roofed timber siege engine (4x wall/gate damage!)
+	# 2. Battering Ram
 	if unit_id == "ram":
 		result["style"] = "ram"
 		result["bar_height"] = 3.1
+		_add_contact_shadow(parent, 2.2, 2.95)
 		var rps: PackedScene = GameData.get_cc0_extra("battering_ram.glb")
 		if rps != null:
 			var sc_r: float = 1.32
@@ -93,10 +149,11 @@ static func build_unit_rig(
 		_add_pennant(parent, Vector3(0.0, 1.85, -0.45), 1.35, banner_c, trim_c)
 		return result
 
-	# 3. Ratha War Chariot — war_chariot.glb hitched to 2 animated Quaternius horses + KayKit archer!
+	# 3. Ratha War Chariot (2 animated horses + chariot + archer)
 	if unit_id == "ratha_chariot":
 		result["style"] = "chariot"
 		result["bar_height"] = 3.1
+		_add_contact_shadow(parent, 1.85, 3.8, -0.1)
 		var cps: PackedScene = GameData.get_cc0_extra("war_chariot.glb")
 		if cps != null:
 			var sc_c: float = 1.25
@@ -105,12 +162,10 @@ static func build_unit_rig(
 			ch.position = Vector3(0.0, 0.336 * sc_c, -0.65)
 			ch.add_child(cps.instantiate())
 			parent.add_child(ch)
-		# Hitch 2 animated horses on left & right ahead of the chariot yoke
 		for hx in [-0.46, 0.46]:
 			var h_ap: AnimationPlayer = _spawn_horse(parent, Vector3(hx, -0.02, 0.85), 0.38, hx < 0.0)
 			if h_ap != null:
 				(result["mount_anims"] as Array).append(h_ap)
-		# Archer standing in chariot cab
 		var crps: PackedScene = GameData.get_kaykit("characters/Rogue_Hooded.glb")
 		if crps != null:
 			var crh: Node3D = Node3D.new()
@@ -125,10 +180,11 @@ static func build_unit_rig(
 		_add_pennant(parent, Vector3(0.32, 0.58, -1.35), 1.85, banner_c, trim_c)
 		return result
 
-	# 4. Rocket Cart / Field Artillery — iron cannon + glowing fire-rocket rack + gunner
+	# 4. Rocket Cart / Field Artillery
 	if unit_id == "rocket_cart":
 		result["style"] = "cannon"
 		result["bar_height"] = 2.65
+		_add_contact_shadow(parent, 2.2, 2.4, -0.05)
 		var kps: PackedScene = GameData.get_cc0_extra("iron_cannon.glb")
 		if kps != null:
 			var sc_k: float = 1.15
@@ -137,33 +193,22 @@ static func build_unit_rig(
 			kh.position = Vector3(0.0, 0.588 * sc_k, 0.0)
 			kh.add_child(kps.instantiate())
 			parent.add_child(kh)
-		# Glowing rocket tube rack resting atop the carriage
 		var rack: MeshInstance3D = MeshInstance3D.new()
-		var rbm: BoxMesh = BoxMesh.new()
-		rbm.size = Vector3(0.52, 0.24, 0.72)
-		rack.mesh = rbm
+		rack.mesh = _get_box("rkt_rack", Vector3(0.52, 0.24, 0.72))
 		rack.position = Vector3(0.0, 1.32, -0.05)
 		rack.rotation_degrees = Vector3(-16.0, 0.0, 0.0)
-		var rmat: StandardMaterial3D = StandardMaterial3D.new()
-		rmat.albedo_color = Color("#7C2D12")
-		rack.material_override = rmat
+		rack.material_override = _get_mat("rkt_wood", Color("#7C2D12"), 0.0, 0.85)
+		rack.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(rack)
+		var ember_mesh: SphereMesh = _get_sphere("rkt_tip", 0.075)
+		var ember_mat: StandardMaterial3D = _get_mat("rkt_ember", Color("#FB923C"), 0.0, 0.5, 3.0, true)
 		for ox in [-0.15, 0.0, 0.15]:
 			var tip: MeshInstance3D = MeshInstance3D.new()
-			var tsm: SphereMesh = SphereMesh.new()
-			tsm.radius = 0.075
-			tsm.height = 0.15
-			tip.mesh = tsm
+			tip.mesh = ember_mesh
 			tip.position = Vector3(ox, 1.42, 0.34)
-			var tmat: StandardMaterial3D = StandardMaterial3D.new()
-			tmat.albedo_color = Color("#FB923C")
-			tmat.emission_enabled = true
-			tmat.emission = Color("#FF6A00")
-			tmat.emission_energy_multiplier = 3.2
-			tmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			tip.material_override = tmat
+			tip.material_override = ember_mat
+			tip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			parent.add_child(tip)
-		# Gunner beside cannon
 		var gps: PackedScene = GameData.get_kaykit("characters/Rogue_Hooded.glb")
 		if gps != null:
 			var gh: Node3D = Node3D.new()
@@ -177,41 +222,34 @@ static func build_unit_rig(
 				result["rider_anim"] = gaps[0] as AnimationPlayer
 		return result
 
-	# 5. Cavalry & Mounted Heroes — real animated Quaternius Horse + barding cloth + lance + KayKit rider!
+	# 5. Cavalry & Mounted Heroes
 	if is_mounted_unit(unit_id, role) and team == "attacker":
 		result["style"] = "cavalry"
 		var sc_h: float = 0.50 if is_hero else 0.44
 		result["bar_height"] = 3.55 if is_hero else 3.15
+		_add_contact_shadow(parent, 1.45 * (sc_h / 0.44), 2.5 * (sc_h / 0.44))
 		var use_white: bool = WHITE_HORSE_IDS.has(unit_id)
 		var h_anim: AnimationPlayer = _spawn_horse(parent, Vector3(0.0, -0.03, 0.0), sc_h, use_white)
 		if h_anim != null:
 			(result["mount_anims"] as Array).append(h_anim)
 
-		# Draped empire-colored barding saddlecloth over horse's back
+		var k_sc: float = sc_h / 0.44
 		var cloth: MeshInstance3D = MeshInstance3D.new()
-		var cbm: BoxMesh = BoxMesh.new()
-		cbm.size = Vector3(0.78 * (sc_h / 0.44), 0.36 * (sc_h / 0.44), 1.05 * (sc_h / 0.44))
-		cloth.mesh = cbm
+		cloth.mesh = _get_box("cav_cloth", Vector3(0.78, 0.36, 1.05))
+		cloth.scale = Vector3(k_sc, k_sc, k_sc)
 		cloth.position = Vector3(0.0, 2.52 * sc_h, 0.0)
-		var cmat: StandardMaterial3D = StandardMaterial3D.new()
-		cmat.albedo_color = banner_c
-		cmat.roughness = 0.72
-		cloth.material_override = cmat
+		cloth.material_override = _get_mat("b_" + banner_c.to_html(false), banner_c, 0.0, 0.72)
+		cloth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(cloth)
 
 		var trim: MeshInstance3D = MeshInstance3D.new()
-		var tbm: BoxMesh = BoxMesh.new()
-		tbm.size = Vector3(0.82 * (sc_h / 0.44), 0.08 * (sc_h / 0.44), 1.08 * (sc_h / 0.44))
-		trim.mesh = tbm
+		trim.mesh = _get_box("cav_trim", Vector3(0.82, 0.08, 1.08))
+		trim.scale = Vector3(k_sc, k_sc, k_sc)
 		trim.position = Vector3(0.0, 2.36 * sc_h, 0.0)
-		var trm: StandardMaterial3D = StandardMaterial3D.new()
-		trm.albedo_color = trim_c
-		trm.metallic = 0.65
-		trm.roughness = 0.35
-		trim.material_override = trm
+		trim.material_override = _get_mat("t_" + trim_c.to_html(false), trim_c, 0.65, 0.35)
+		trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(trim)
 
-		# Armored KayKit rider seated firmly in the saddle
 		var r_rel: String = "characters/Mage.glb" if unit_id == "hero_gupta" else "characters/Knight.glb"
 		var rdps: PackedScene = GameData.get_kaykit(r_rel)
 		if rdps != null:
@@ -226,11 +264,10 @@ static func build_unit_rig(
 			if rdaps.size() > 0:
 				result["rider_anim"] = rdaps[0] as AnimationPlayer
 
-		# Steel-tipped jousting lance with empire pennant on right side!
-		_add_lance(parent, Vector3(0.42, 1.48 * (sc_h / 0.44), 0.25), banner_c, is_hero)
+		_add_lance(parent, Vector3(0.42, 1.48 * k_sc, 0.25), banner_c, is_hero)
 		return result
 
-	# 6. Infantry, Archers, Unique Foot Units & Non-Mounted Heroes (rigged KayKit characters)
+	# 6. Infantry, Archers, Unique Foot Units & Non-Mounted Heroes
 	var rel: String = "characters/Knight.glb"
 	var sc: float = 0.78
 	if team == "defender":
@@ -255,6 +292,7 @@ static func build_unit_rig(
 		sc = 0.86
 		_add_pennant(parent, Vector3(0.0, 0.9, -0.35), 1.65, Color("#DC2626"), Color("#1E293B"))
 
+	_add_contact_shadow(parent, 1.15 * (sc / 0.78), 1.15 * (sc / 0.78))
 	var ps: PackedScene = GameData.get_kaykit(rel)
 	if ps != null:
 		var inst: Node = ps.instantiate()
@@ -286,62 +324,33 @@ static func _spawn_horse(parent: Node3D, pos: Vector3, sc: float, white: bool) -
 
 static func _add_pennant(parent: Node3D, base_pos: Vector3, pole_h: float, flag_c: Color, trim_c: Color) -> void:
 	var pole: MeshInstance3D = MeshInstance3D.new()
-	var pm: CylinderMesh = CylinderMesh.new()
-	pm.top_radius = 0.025
-	pm.bottom_radius = 0.032
-	pm.height = pole_h
-	pm.radial_segments = 6
-	pole.mesh = pm
+	pole.mesh = _get_cyl("pole_%.2f" % pole_h, 0.025, 0.032, pole_h)
 	pole.position = base_pos + Vector3(0.0, pole_h * 0.5, 0.0)
-	var pmat: StandardMaterial3D = StandardMaterial3D.new()
-	pmat.albedo_color = trim_c
-	pmat.metallic = 0.6
-	pmat.roughness = 0.4
-	pole.material_override = pmat
+	pole.material_override = _get_mat("t_" + trim_c.to_html(false), trim_c, 0.6, 0.4)
 	pole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(pole)
 
 	var flag: MeshInstance3D = MeshInstance3D.new()
-	var fm: BoxMesh = BoxMesh.new()
-	fm.size = Vector3(0.05, 0.34, 0.62)
-	flag.mesh = fm
+	flag.mesh = _get_box("pen_flag", Vector3(0.05, 0.34, 0.62))
 	flag.position = base_pos + Vector3(0.0, pole_h - 0.18, -0.32)
-	var fmat: StandardMaterial3D = StandardMaterial3D.new()
-	fmat.albedo_color = flag_c
-	fmat.emission_enabled = true
-	fmat.emission = flag_c
-	fmat.emission_energy_multiplier = 0.25
-	flag.material_override = fmat
+	flag.material_override = _get_mat("f_" + flag_c.to_html(false), flag_c, 0.0, 0.72, 0.25)
 	flag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(flag)
 
 
 static func _add_lance(parent: Node3D, base_pos: Vector3, flag_c: Color, is_hero: bool) -> void:
+	var lh: float = 2.65 if is_hero else 2.25
 	var shaft: MeshInstance3D = MeshInstance3D.new()
-	var cm: CylinderMesh = CylinderMesh.new()
-	cm.top_radius = 0.018
-	cm.bottom_radius = 0.042
-	cm.height = 2.65 if is_hero else 2.25
-	cm.radial_segments = 6
-	shaft.mesh = cm
-	# Point forward along +Z (since _model_holder is rotated 180Y to face -Z)
+	shaft.mesh = _get_cyl("lance_%.2f" % lh, 0.018, 0.042, lh)
 	shaft.position = base_pos + Vector3(0.0, 0.16, 0.72)
 	shaft.rotation_degrees = Vector3(78.0, 0.0, 0.0)
-	var sm: StandardMaterial3D = StandardMaterial3D.new()
-	sm.albedo_color = Color("#E5E7EB")
-	sm.metallic = 0.85
-	sm.roughness = 0.25
-	shaft.material_override = sm
+	shaft.material_override = _get_mat("lance_steel", Color("#E5E7EB"), 0.85, 0.25)
 	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(shaft)
 
 	var flag: MeshInstance3D = MeshInstance3D.new()
-	var fm: BoxMesh = BoxMesh.new()
-	fm.size = Vector3(0.04, 0.22, 0.42)
-	flag.mesh = fm
+	flag.mesh = _get_box("lance_flag", Vector3(0.04, 0.22, 0.42))
 	flag.position = base_pos + Vector3(0.0, 0.34, 1.38)
-	var fmat: StandardMaterial3D = StandardMaterial3D.new()
-	fmat.albedo_color = flag_c
-	flag.material_override = fmat
+	flag.material_override = _get_mat("lf_" + flag_c.to_html(false), flag_c, 0.0, 0.75)
 	flag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(flag)

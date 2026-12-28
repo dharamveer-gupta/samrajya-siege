@@ -221,32 +221,49 @@ func _place_model(rel: String, pos: Vector3, sc: float, rot_y_deg: float) -> Nod
 
 
 func _make_ground_texture(c1: Color, c2: Color, is_desert: bool) -> ImageTexture:
-	var sz: int = 128
+	var sz: int = 256
 	var img: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 44 if not is_desert else 88
+	var c_dry: Color = Color("#D8C185") if is_desert else Color("#86AA4B")
+	var c_soil: Color = Color("#9B7A4A") if is_desert else Color("#4F7633")
 	for y in range(sz):
+		var fy: float = float(y)
 		for x in range(sz):
-			var w: float = sin(float(x) * 0.12) * cos(float(y) * 0.11) * 0.25 + sin(float(x + y) * 0.07) * 0.15
-			var n: float = rng.randf_range(-0.08, 0.08)
-			var t: float = clampf(0.5 + w + n, 0.0, 1.0)
-			img.set_pixel(x, y, c1.lerp(c2, t))
+			var fx: float = float(x)
+			var w1: float = sin(fx * 0.05) * cos(fy * 0.045) * 0.35
+			var w2: float = sin((fx + fy) * 0.09) * 0.18 + cos((fx - fy * 1.2) * 0.14) * 0.12
+			var n: float = rng.randf_range(-0.07, 0.07)
+			var t: float = clampf(0.5 + w1 + w2 + n, 0.0, 1.0)
+			var col: Color = c1.lerp(c2, t)
+			if t > 0.72:
+				col = col.lerp(c_soil, (t - 0.72) * 0.85)
+			elif t < 0.28:
+				col = col.lerp(c_dry, (0.28 - t) * 0.75)
+			img.set_pixel(x, y, col)
+	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 
 
 func _make_cobble_texture(is_desert: bool) -> ImageTexture:
-	var sz: int = 64
+	var sz: int = 128
 	var img: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
-	var c_stone: Color = Color("#D2BC8E") if is_desert else Color("#C4BAA4")
-	var c_mortar: Color = Color("#9B855B") if is_desert else Color("#857C6B")
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 123
+	var c_stone: Color = Color("#D2BC8E") if is_desert else Color("#C9BEA6")
+	var c_mortar: Color = Color("#8E7850") if is_desert else Color("#7A7160")
 	for y in range(sz):
 		for x in range(sz):
-			var row: int = y / 8
-			var ox: int = (x + (row % 2) * 8) % 16
-			var oy: int = y % 8
-			var edge: bool = (ox == 0 or oy == 0)
-			var shade: float = float((row * 7 + (x + (row % 2) * 8) / 16 * 13) % 5) * 0.03
-			img.set_pixel(x, y, c_mortar if edge else c_stone.darkened(shade))
+			var row: int = y / 16
+			var ox: int = (x + (row % 2) * 16) % 32
+			var oy: int = y % 16
+			var edge: bool = (ox <= 1 or oy <= 1)
+			var bevel: bool = (ox == 2 or oy == 2)
+			var tile_hash: int = (row * 7 + (x + (row % 2) * 16) / 32 * 13) % 7
+			var shade: float = float(tile_hash) * 0.024 + rng.randf_range(-0.02, 0.02)
+			var col: Color = c_mortar if edge else (c_stone.lightened(0.06) if bevel else c_stone.darkened(clampf(shade, 0.0, 0.22)))
+			img.set_pixel(x, y, col)
+	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 
 
