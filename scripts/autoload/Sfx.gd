@@ -10,7 +10,7 @@ const POOL_SIZE: int = 8
 var _players: Array = []
 var _next_idx: int = 0
 var _streams: Dictionary = {}
-var _muted: bool = false
+var _muted: bool = true
 
 
 func _ready() -> void:

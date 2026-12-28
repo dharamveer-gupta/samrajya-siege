@@ -24,6 +24,8 @@ var is_raid_target: bool = false
 var is_selected: bool = false
 var wall_mask: int = 0  # 1=N(-z), 2=E(+x), 4=S(+z), 8=W(-x)
 var trap_armed: bool = true
+var produces_kind: String = ""
+var pending_resource: float = 0.0
 
 var _visual_root: Node3D
 var _flame_node: MeshInstance3D = null
@@ -31,6 +33,7 @@ var _fire_light: OmniLight3D = null
 var _hp_bar_root: Node3D = null
 var _hp_fill: MeshInstance3D = null
 var _range_ring: MeshInstance3D = null
+var _collect_badge: Label3D = null
 
 var _attack_timer: float = 0.0
 var _anim_time: float = 0.0
@@ -52,6 +55,7 @@ func setup(p_id: String, p_gx: int, p_gy: int, p_empire_id: String, p_level: int
 	is_raid_target = p_raid_target
 	trap_armed = true
 	def = GameData.get_building(p_id)
+	produces_kind = str(def.get("produces", ""))
 	size = int(def.get("size", 1))
 	max_hp = float(def.get("hp", 400.0)) * (1.0 + 0.25 * float(level - 1))
 	if empire_id == "maurya" and (building_id == "wall" or building_id == "gate" or building_id == "keep"):
@@ -59,6 +63,75 @@ func setup(p_id: String, p_gx: int, p_gy: int, p_empire_id: String, p_level: int
 	hp = max_hp
 	global_position = TerrainBuilder3D.grid_to_world(float(gx) + float(size) * 0.5, float(gy) + float(size) * 0.5)
 	_rebuild_visuals(animate_build)
+
+
+func add_pending_resource(amount: float) -> void:
+	if is_raid_target or produces_kind == "":
+		return
+	var cap: float = 250.0 * float(level)
+	pending_resource = minf(cap, pending_resource + amount)
+	_refresh_collect_badge()
+
+
+func can_collect() -> bool:
+	return not is_raid_target and produces_kind != "" and pending_resource >= 4.0
+
+
+func collect_pending_resource() -> Dictionary:
+	if not can_collect():
+		return {}
+	var amt: float = floorf(pending_resource)
+	var kind: String = produces_kind
+	pending_resource = maxf(0.0, pending_resource - amt)
+	_refresh_collect_badge()
+	_bounce_visual()
+	if is_instance_valid(vfx_parent):
+		var col: Color = Color("#FACC15")
+		match kind:
+			"food": col = Color("#86EFAC")
+			"wood": col = Color("#FDBA74")
+			"stone": col = Color("#CBD5E1")
+			"gold": col = Color("#FDE047")
+		var lbl: Label3D = Label3D.new()
+		lbl.text = "+%d %s" % [int(amt), kind.substr(0, 1).to_upper()]
+		lbl.modulate = col
+		lbl.font_size = 44
+		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		lbl.no_depth_test = true
+		lbl.outline_size = 8
+		vfx_parent.add_child(lbl)
+		lbl.global_position = global_position + Vector3(0.0, 4.2, 0.0)
+		var tw: Tween = lbl.create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(lbl, "global_position:y", lbl.global_position.y + 2.2, 0.85)
+		tw.tween_property(lbl, "modulate:a", 0.0, 0.85)
+		tw.finished.connect(func():
+			if is_instance_valid(lbl):
+				lbl.queue_free()
+		)
+	return {"kind": kind, "amount": amt}
+
+
+func _refresh_collect_badge() -> void:
+	if not is_instance_valid(_collect_badge):
+		return
+	var show: bool = can_collect()
+	_collect_badge.visible = show
+	if show:
+		var tag: String = "G"
+		var col: Color = Color("#FDE047")
+		match produces_kind:
+			"food":
+				tag = "F"
+				col = Color("#86EFAC")
+			"wood":
+				tag = "W"
+				col = Color("#FDBA74")
+			"stone":
+				tag = "S"
+				col = Color("#E2E8F0")
+		_collect_badge.text = "[+%d %s]" % [int(floorf(pending_resource)), tag]
+		_collect_badge.modulate = col
 
 
 func is_trap() -> bool:
@@ -114,12 +187,12 @@ func _spawn_ruin() -> void:
 	if ruin_ps == null:
 		return
 	var ruin_root: Node3D = Node3D.new()
-	ruin_root.global_position = global_position
 	var sc: float = float(size) * 1.15
 	ruin_root.scale = Vector3(sc, sc * 0.72, sc)
 	ruin_root.rotation_degrees = Vector3(0.0, randf_range(0.0, 360.0), 0.0)
 	ruin_root.add_child(ruin_ps.instantiate())
 	vfx_parent.add_child(ruin_root)
+	ruin_root.global_position = global_position
 
 
 func _spawn_scorch_crater(radius: float) -> void:
@@ -137,9 +210,9 @@ func _spawn_scorch_crater(radius: float) -> void:
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.roughness = 1.0
 	disc.material_override = mat
-	disc.global_position = Vector3(global_position.x, 0.04, global_position.z)
 	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	vfx_parent.add_child(disc)
+	disc.global_position = Vector3(global_position.x, 0.04, global_position.z)
 
 
 func _bounce_visual() -> void:
@@ -165,6 +238,8 @@ func _process(delta: float) -> void:
 		_flame_node.scale = Vector3(s, 0.85 + cos(_anim_time * 16.0) * 0.25, s)
 	if is_instance_valid(_fire_light):
 		_fire_light.light_energy = 1.65 + sin(_anim_time * 11.0) * 0.35
+	if is_instance_valid(_collect_badge) and _collect_badge.visible:
+		_collect_badge.position.y = 4.2 + sin(_anim_time * 3.2) * 0.25
 
 	if not is_raid_target or not unit_provider.is_valid():
 		return
@@ -253,6 +328,7 @@ func _rebuild_visuals(animate_build: bool = false) -> void:
 		c.queue_free()
 	_flame_node = null
 	_fire_light = null
+	_collect_badge = null
 
 	_visual_root = Node3D.new()
 	add_child(_visual_root)
@@ -276,6 +352,7 @@ func _rebuild_visuals(animate_build: bool = false) -> void:
 			)
 			_build_range_ring()
 			_build_hp_bar()
+			_build_collect_badge()
 			return
 
 	_populate_model()
@@ -283,6 +360,22 @@ func _rebuild_visuals(animate_build: bool = false) -> void:
 		_bounce_visual()
 	_build_range_ring()
 	_build_hp_bar()
+	_build_collect_badge()
+
+
+func _build_collect_badge() -> void:
+	if is_raid_target or produces_kind == "":
+		return
+	_collect_badge = Label3D.new()
+	_collect_badge.font_size = 38
+	_collect_badge.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_collect_badge.no_depth_test = true
+	_collect_badge.outline_size = 10
+	_collect_badge.outline_modulate = Color(0.08, 0.05, 0.02, 0.95)
+	_collect_badge.position = Vector3(0.0, 4.2, 0.0)
+	_collect_badge.visible = false
+	add_child(_collect_badge)
+	_refresh_collect_badge()
 
 
 func _populate_model() -> void:

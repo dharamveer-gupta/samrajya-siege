@@ -50,6 +50,7 @@ func _ready() -> void:
 	_hud.cancel_build_pressed.connect(_base_world.cancel_action)
 	_hud.upgrade_pressed.connect(_base_world.upgrade_selected)
 	_hud.remove_pressed.connect(_base_world.remove_selected)
+	_hud.collect_all_pressed.connect(_base_world.collect_all_resources)
 	_hud.open_campaigns_pressed.connect(_hud.show_campaign_modal)
 	_hud.switch_empire_pressed.connect(_show_menu)
 	_hud.start_campaign_pressed.connect(_start_raid)
@@ -141,4 +142,4 @@ func _start_raid(campaign_id: String) -> void:
 	_raid_world.start_campaign(campaign_id)
 	_camera.fly_to(Vector3.ZERO, 38.0, 40.0)
 	_hud.show_raid()
-	_hud.show_toast("Tap green border to deploy • Drag troops to draw glowing 3D rally arrow!")
+	_hud.show_toast("Tap border to deploy • Drag troops onto buildings to target-lock!")

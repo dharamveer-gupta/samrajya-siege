@@ -1,0 +1,27 @@
+CC0 1.0 Universal Assets in assets/cc0_extra/
+=============================================
+
+All files in this directory are dedicated to the public domain under CC0 1.0 Universal
+(https://creativecommons.org/publicdomain/zero/1.0/) — free for personal and commercial use,
+modification, and redistribution without attribution required.
+
+1. Horse.glb, Horse_White.glb
+   Source: Quaternius — Ultimate Animated Animal Pack (CC0-1.0)
+   https://quaternius.com/packs/ultimateanimatedanimals.html
+   (Mirrored via https://github.com/trebeljahr/quaternius-showcase/blob/main/LICENSES.md)
+
+2. war_elephant.glb
+   Source: Mint.gg — War Elephant (CC0-1.0)
+   https://mint.gg/free-3d-models/war-elephant
+
+3. battering_ram.glb
+   Source: Mint.gg — Medieval Battering Ram (CC0-1.0)
+   https://mint.gg/free-3d-models/medieval-battering-ram
+
+4. war_chariot.glb
+   Source: Mint.gg — Roman War Chariot (CC0-1.0)
+   https://mint.gg/free-3d-models/roman-war-chariot
+
+5. iron_cannon.glb
+   Source: Mint.gg — Old Iron Cannon (CC0-1.0)
+   https://mint.gg/free-3d-models/old-iron-cannon

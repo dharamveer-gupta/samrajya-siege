@@ -69,6 +69,23 @@
       "is_hero": false
     },
     {
+      "id": "ram",
+      "name": "Battering Ram",
+      "role": "siege",
+      "squad_size": 1,
+      "deploy_count": 2,
+      "hp": 610,
+      "damage": 56,
+      "wall_multiplier": 4.0,
+      "attack_range": 1.15,
+      "attack_cooldown": 1.45,
+      "speed": 1.55,
+      "color": "#92400E",
+      "trim": "#F59E0B",
+      "radius": 13.0,
+      "is_hero": false
+    },
+    {
       "id": "gupta_lancer",
       "name": "Gupta Lancer",
       "role": "cavalry",

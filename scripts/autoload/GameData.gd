@@ -99,6 +99,10 @@ func get_kaykit(rel_path: String) -> PackedScene:
 	return load_cached_scene("res://assets/kaykit/" + rel_path)
 
 
+func get_cc0_extra(rel_path: String) -> PackedScene:
+	return load_cached_scene("res://assets/cc0_extra/" + rel_path)
+
+
 ## Custom user override loader: drop any GLB in res://assets/models/<id>.glb to override KayKit.
 func get_model_scene(model_key: String) -> PackedScene:
 	for ext in ["glb", "gltf"]:

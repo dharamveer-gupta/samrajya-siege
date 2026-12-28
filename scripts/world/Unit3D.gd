@@ -1,19 +1,19 @@
 class_name Unit3D
 extends Node3D
 
-## True Castle Siege Unit Physics & AI:
+## True Castle Siege Unit Physics, Mounted Rigs & Smart Role AI:
 ## - Weighted A* pathfinding via NavGrid3D (NO walking through intact walls or buildings!)
-## - Automatic wall/gate breaching when blocked, then re-pathing straight through the hole
-## - Crowd separation steering so squads spread naturally instead of stacking into blobs
-## - Unit-vs-unit combat & Guard House defender patrol/intercept AI (routed through Gates!)
-## - Forced Animation.LOOP_LINEAR on KayKit GLB Idle/Running clips so models NEVER freeze
-## - Floating 3D damage/heal numbers & synthesized combat SFX
+## - Role-based targeting: Siege (Ram/Elephant) -> Walls/Gates, Cavalry -> Towers/Gold, Ranged -> shoots OVER walls
+## - Player rally ribbon + target-lock focus fire on specific enemy buildings/Keep
+## - Composite 3D mounts via SiegeModels3D: animated Quaternius Horses, PBR War Elephant, Chariot, Ram & Cannon
+## - Crowd separation steering, dust puffs, floating 3D damage/heal text & hit/death animations
 
 signal died(unit: Unit3D)
 
 var unit_id: String = "swordsman"
 var team: String = "attacker"  # "attacker" or "defender"
 var def: Dictionary = {}
+var role: String = "melee"
 var is_hero: bool = false
 var hp: float = 100.0
 var max_hp: float = 100.0
@@ -28,6 +28,7 @@ var projectile_kind: String = ""
 var grid_pos: Vector2 = Vector2.ZERO
 var home_grid_pos: Vector2 = Vector2.ZERO
 var rally_path: Array = []
+var locked_target: Building3D = null
 var speed_buff_timer: float = 0.0
 var slow_timer: float = 0.0
 var ability_cooldown_remaining: float = 0.0
@@ -38,11 +39,18 @@ var _rally_ring: MeshInstance3D = null
 var _hp_fill: MeshInstance3D = null
 var _hp_root: Node3D = null
 var _anim_player: AnimationPlayer = null
+var _mount_anims: Array = []
+var _rig_style: String = "foot"
+var _empire_id: String = "gupta"
+var _bar_height: float = 2.35
 
 var _path: Array = []
 var _repath_timer: float = 0.0
 var _attack_timer: float = 0.0
 var _action_lock_timer: float = 0.0
+var _lunge_timer: float = 0.0
+var _bob_phase: float = 0.0
+var _dust_timer: float = 0.0
 var _patrol_target: Vector2 = Vector2.ZERO
 var _alive: bool = true
 var _dying: bool = false
@@ -59,13 +67,15 @@ var vfx_parent: Node3D = null
 func setup(p_unit_id: String, p_grid_pos: Vector2, p_empire_id: String, p_team: String = "attacker") -> void:
 	unit_id = p_unit_id
 	team = p_team
+	_empire_id = p_empire_id
 	def = GameData.get_unit(p_unit_id)
+	role = str(def.get("role", "melee"))
 	is_hero = bool(def.get("is_hero", false)) and team == "attacker"
 	max_hp = float(def.get("hp", 120.0)) * (0.72 if team == "defender" else 1.0)
 	hp = max_hp
 	speed = float(def.get("speed", 2.0))
 	attack_damage = float(def.get("damage", 20.0)) * (0.68 if team == "defender" else 1.0)
-	if team == "attacker" and p_empire_id == "kuru_indraprastha" and str(def.get("role", "")) == "ranged":
+	if team == "attacker" and p_empire_id == "kuru_indraprastha" and role == "ranged":
 		attack_damage *= 1.15
 	attack_range = float(def.get("attack_range", 0.95))
 	attack_cooldown = float(def.get("attack_cooldown", 0.9))
@@ -74,7 +84,6 @@ func setup(p_unit_id: String, p_grid_pos: Vector2, p_empire_id: String, p_team: 
 	projectile_kind = str(def.get("projectile", ""))
 
 	if team == "attacker":
-		var role: String = str(def.get("role", ""))
 		if p_empire_id == "vijayanagara":
 			attack_damage *= 1.15
 		elif p_empire_id == "ahom":
@@ -94,12 +103,13 @@ func setup(p_unit_id: String, p_grid_pos: Vector2, p_empire_id: String, p_team: 
 	grid_pos = p_grid_pos
 	home_grid_pos = p_grid_pos
 	_patrol_target = p_grid_pos
+	_bob_phase = randf() * TAU
 	global_position = TerrainBuilder3D.grid_to_world(grid_pos.x, grid_pos.y)
 	_build_visual()
 
-	_visual.scale = Vector3(0.2, 0.2, 0.2)
+	_visual.scale = Vector3(0.25, 0.25, 0.25)
 	var tw: Tween = create_tween()
-	tw.tween_property(_visual, "scale", Vector3.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_visual, "scale", Vector3.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func get_grid_center() -> Vector2:
@@ -110,8 +120,9 @@ func is_alive() -> bool:
 	return _alive and not _dying and hp > 0.0
 
 
-func set_rally_path(waypoints: Array) -> void:
+func set_rally_path(waypoints: Array, target_bld: Building3D = null) -> void:
 	rally_path = waypoints.duplicate()
+	locked_target = target_bld
 	_path.clear()
 	_repath_timer = 0.0
 	if is_instance_valid(_rally_ring):
@@ -131,7 +142,7 @@ func take_damage(amount: float) -> void:
 	if not _alive or _dying:
 		return
 	var dmg: float = amount
-	if team == "attacker" and GameState.selected_empire_id == "rajput" and str(def.get("role", "")) == "melee":
+	if team == "attacker" and GameState.selected_empire_id == "rajput" and role == "melee":
 		dmg *= 0.85
 	hp = maxf(0.0, hp - dmg)
 	_update_hp_bar()
@@ -139,7 +150,7 @@ func take_damage(amount: float) -> void:
 		_spawn_float_text("-%d" % int(roundf(dmg)), Color("#FCA5A5"))
 	if hp <= 0.0:
 		_die_with_animation()
-	elif _action_lock_timer <= 0.0:
+	elif _action_lock_timer <= 0.0 and _rig_style == "foot":
 		_play_clip("Hit_A", 0.22)
 
 
@@ -152,9 +163,13 @@ func _die_with_animation() -> void:
 		_rally_ring.visible = false
 	emit_signal("died", self)
 	_play_clip("Death_A" if randf() > 0.5 else "Death_B", 1.8)
+	_play_mount_clip("AnimalArmature|Death", false)
+	if _rig_style == "elephant" or _rig_style == "ram" or _rig_style == "cannon":
+		var rtw: Tween = create_tween()
+		rtw.tween_property(_model_holder, "rotation:z", 0.48, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	var tw: Tween = create_tween()
-	tw.tween_interval(1.2)
-	tw.tween_property(self, "global_position:y", -1.4, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_interval(1.15)
+	tw.tween_property(self, "global_position:y", -1.45, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.finished.connect(func():
 		if is_instance_valid(self):
 			queue_free()
@@ -179,8 +194,8 @@ func _spawn_float_text(txt: String, col: Color) -> void:
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lbl.no_depth_test = true
 	lbl.outline_size = 8
-	lbl.global_position = global_position + Vector3(randf_range(-0.35, 0.35), 2.5, randf_range(-0.35, 0.35))
 	vfx_parent.add_child(lbl)
+	lbl.global_position = global_position + Vector3(randf_range(-0.35, 0.35), _bar_height + 0.3, randf_range(-0.35, 0.35))
 	var tw: Tween = lbl.create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(lbl, "global_position:y", lbl.global_position.y + 1.8, 0.72)
@@ -188,6 +203,37 @@ func _spawn_float_text(txt: String, col: Color) -> void:
 	tw.finished.connect(func():
 		if is_instance_valid(lbl):
 			lbl.queue_free()
+	)
+
+
+func _spawn_dust_puff() -> void:
+	if not is_instance_valid(vfx_parent):
+		return
+	var p: MeshInstance3D = MeshInstance3D.new()
+	var sm: SphereMesh = SphereMesh.new()
+	var rad: float = 0.24 if _rig_style == "elephant" or _rig_style == "ram" else 0.16
+	sm.radius = rad
+	sm.height = rad * 1.4
+	sm.radial_segments = 6
+	sm.rings = 4
+	p.mesh = sm
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.84, 0.77, 0.62, 0.45)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	p.material_override = mat
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var back: Vector3 = _visual.global_transform.basis.z * 0.55
+	vfx_parent.add_child(p)
+	p.global_position = global_position + back + Vector3(randf_range(-0.22, 0.22), 0.16, randf_range(-0.22, 0.22))
+	var tw: Tween = p.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(p, "scale", Vector3(1.9, 1.4, 1.9), 0.42)
+	tw.tween_property(p, "global_position:y", 0.62, 0.42)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.42)
+	tw.finished.connect(func():
+		if is_instance_valid(p):
+			p.queue_free()
 	)
 
 
@@ -229,10 +275,17 @@ func _process(delta: float) -> void:
 		return
 	_attack_timer = maxf(0.0, _attack_timer - delta)
 	_action_lock_timer = maxf(0.0, _action_lock_timer - delta)
+	_lunge_timer = maxf(0.0, _lunge_timer - delta)
 	_repath_timer = maxf(0.0, _repath_timer - delta)
+	_dust_timer = maxf(0.0, _dust_timer - delta)
 	speed_buff_timer = maxf(0.0, speed_buff_timer - delta)
 	slow_timer = maxf(0.0, slow_timer - delta)
 	ability_cooldown_remaining = maxf(0.0, ability_cooldown_remaining - delta)
+
+	if is_instance_valid(locked_target) and not locked_target.is_alive():
+		locked_target = null
+		if is_instance_valid(_rally_ring) and rally_path.is_empty():
+			_rally_ring.visible = false
 
 	var eff_speed: float = speed * (1.35 if speed_buff_timer > 0.0 else 1.0) * (0.52 if slow_timer > 0.0 else 1.0)
 	var moving: bool = false
@@ -242,12 +295,55 @@ func _process(delta: float) -> void:
 	else:
 		moving = _tick_attacker(delta, eff_speed)
 
-	# Crowd separation so units spread naturally instead of overlapping inside one pixel!
+	# Crowd separation so squads spread naturally instead of collapsing into one spot
 	_apply_separation(delta)
 	global_position = TerrainBuilder3D.grid_to_world(grid_pos.x, grid_pos.y)
 
+	_update_locomotion_visuals(delta, moving, eff_speed)
+
+
+func _update_locomotion_visuals(delta: float, moving: bool, eff_speed: float) -> void:
+	if moving and (_rig_style == "cavalry" or _rig_style == "elephant" or _rig_style == "chariot" or _rig_style == "ram"):
+		if _dust_timer <= 0.0:
+			_dust_timer = 0.28 if _rig_style == "cavalry" or _rig_style == "chariot" else 0.42
+			_spawn_dust_puff()
+
+	# Rider / infantry animation loop
 	if _action_lock_timer <= 0.0:
-		_play_loop("Running_A" if moving else "Idle")
+		if _rig_style == "cavalry" or _rig_style == "chariot" or _rig_style == "elephant":
+			_play_loop("Idle")
+		else:
+			_play_loop("Running_A" if moving else "Idle")
+
+	# Animated Quaternius Horse mount clips (Gallop / Walk / Idle)
+	if _mount_anims.size() > 0:
+		var mclip: String = "AnimalArmature|Idle"
+		if moving:
+			mclip = "AnimalArmature|Gallop" if eff_speed >= 2.0 else "AnimalArmature|Walk"
+		if _lunge_timer <= 0.0:
+			_play_mount_clip(mclip, true)
+
+	# Procedural weight/stomp/lunge juice on rigid PBR siege rigs
+	_model_holder.position = Vector3.ZERO
+	_model_holder.rotation = Vector3(0.0, PI, 0.0)
+	if moving:
+		_bob_phase += delta * (6.2 if _rig_style == "elephant" else (9.0 if _rig_style == "ram" else 11.0))
+		if _rig_style == "elephant":
+			_model_holder.position.y = absf(sin(_bob_phase)) * 0.14
+			_model_holder.rotation.z = sin(_bob_phase) * 0.045
+		elif _rig_style == "ram" or _rig_style == "cannon":
+			_model_holder.position.y = absf(sin(_bob_phase)) * 0.06
+			_model_holder.rotation.z = sin(_bob_phase * 0.8) * 0.025
+		elif _rig_style == "chariot":
+			_model_holder.position.y = absf(sin(_bob_phase)) * 0.07
+	if _lunge_timer > 0.0:
+		var amt: float = sin((_lunge_timer / 0.28) * PI)
+		if _rig_style == "ram":
+			_model_holder.position.z = -amt * 0.58
+		elif _rig_style == "elephant":
+			_model_holder.rotation.x = amt * 0.16
+		elif _rig_style == "cannon":
+			_model_holder.position.z = amt * 0.36
 
 
 func _tick_defender(delta: float, eff_speed: float) -> bool:
@@ -264,7 +360,7 @@ func _tick_defender(delta: float, eff_speed: float) -> bool:
 			return false
 		return _move_along_astar(foe.grid_pos, null, delta, eff_speed)
 
-	# Idle patrol around Guard House / home post
+	# Patrol around Guard House / home post
 	if grid_pos.distance_to(_patrol_target) <= 0.45:
 		if randf() < delta * 0.45:
 			_patrol_target = home_grid_pos + Vector2(randf_range(-1.8, 1.8), randf_range(-1.8, 1.8))
@@ -275,35 +371,52 @@ func _tick_defender(delta: float, eff_speed: float) -> bool:
 
 
 func _tick_attacker(delta: float, eff_speed: float) -> bool:
-	# 1. Active player-drawn rally path takes top priority (bash walls blocking the arrow!)
+	# 1. Player-drawn rally waypoints take priority (smash blocking walls along the path!)
 	if rally_path.size() > 0:
 		var wp: Vector2 = rally_path[0]
-		if wp.distance_to(grid_pos) <= 0.42:
+		if wp.distance_to(grid_pos) <= 0.55 or (is_instance_valid(locked_target) and grid_pos.distance_to(locked_target.get_grid_center()) - float(locked_target.size) * 0.45 <= attack_range):
 			rally_path.pop_front()
-			if rally_path.is_empty() and is_instance_valid(_rally_ring):
+			if rally_path.is_empty() and not is_instance_valid(locked_target) and is_instance_valid(_rally_ring):
 				_rally_ring.visible = false
 		else:
 			return _try_step_or_breach(wp, delta, eff_speed)
 
-	# 2. Fight nearby intercepting enemy defenders!
-	var def_foe: Unit3D = _find_nearest_enemy_unit(2.8 if projectile_kind == "" else attack_range)
-	if is_instance_valid(def_foe):
-		var d: float = grid_pos.distance_to(def_foe.grid_pos)
-		_face_toward(def_foe.global_position)
-		if d <= attack_range + 0.35:
+	# 2. Player-locked specific enemy building / Keep target takes precedence over wandering!
+	if is_instance_valid(locked_target) and locked_target.is_alive():
+		var ltg: Vector2 = locked_target.get_grid_center()
+		var ldist: float = grid_pos.distance_to(ltg) - float(locked_target.size) * 0.45
+		if ldist <= attack_range:
+			_face_toward(locked_target.global_position)
 			if _attack_timer <= 0.0:
 				_attack_timer = attack_cooldown
-				_play_clip("1H_Ranged_Shoot" if projectile_kind != "" else "1H_Melee_Attack_Slice_Diagonal", minf(0.6, attack_cooldown * 0.85))
-				if projectile_kind != "" and projectile_spawner.is_valid():
-					projectile_spawner.call(global_position + Vector3(0.0, 1.45, 0.0), def_foe, attack_damage, projectile_kind, 0.0, 1.0, enemy_unit_provider)
-					Sfx.play("arrow", 0.12, -13.0)
-				else:
-					def_foe.take_damage(attack_damage)
-					Sfx.play("sword", 0.14, -12.0)
+				_attack_building(locked_target)
 			return false
-		return _move_along_astar(def_foe.grid_pos, null, delta, eff_speed)
+		return _move_along_astar(ltg, locked_target, delta, eff_speed)
 
-	# 3. Acquire nearest enemy building (wall-breakers prioritize walls/gates!)
+	# 3. Engage nearby intercepting defenders (non-ram troops fight back!)
+	if unit_id != "ram":
+		var aggro: float = attack_range if projectile_kind != "" else (2.4 if role == "cavalry" else 3.0)
+		var def_foe: Unit3D = _find_nearest_enemy_unit(aggro)
+		if is_instance_valid(def_foe):
+			var d: float = grid_pos.distance_to(def_foe.grid_pos)
+			_face_toward(def_foe.global_position)
+			if d <= attack_range + 0.35:
+				if _attack_timer <= 0.0:
+					_attack_timer = attack_cooldown
+					_play_clip("1H_Ranged_Shoot" if projectile_kind != "" else "1H_Melee_Attack_Slice_Diagonal", minf(0.6, attack_cooldown * 0.85))
+					if projectile_kind != "" and projectile_spawner.is_valid():
+						var h_off: float = 2.6 if _rig_style == "elephant" else 1.5
+						projectile_spawner.call(global_position + Vector3(0.0, h_off, 0.0), def_foe, attack_damage, projectile_kind, 0.0, 1.0, enemy_unit_provider)
+						Sfx.play("arrow", 0.12, -13.0)
+					else:
+						def_foe.take_damage(attack_damage)
+						_lunge_timer = 0.24
+						_play_mount_clip("AnimalArmature|Attack_Headbutt", false)
+						Sfx.play("sword", 0.14, -12.0)
+				return false
+			return _move_along_astar(def_foe.grid_pos, null, delta, eff_speed)
+
+	# 4. Acquire smart role-based building target!
 	if not building_provider.is_valid():
 		return false
 	var target: Building3D = _find_target_building()
@@ -349,7 +462,6 @@ func _try_step_or_breach(dest_g: Vector2, delta: float, eff_speed: float) -> boo
 	if nav_grid != null:
 		var blocker: Building3D = nav_grid.get_blocker_at(int(floorf(next_g.x)), int(floorf(next_g.y)))
 		if blocker != null and not (team == "defender" and blocker.building_id == "gate"):
-			# STOP and smash the blocking wall/gate/building (true Castle Siege breach physics!)
 			if team == "attacker":
 				_face_toward(blocker.global_position)
 				if _attack_timer <= 0.0:
@@ -367,7 +479,7 @@ func _apply_separation(delta: float) -> void:
 	if not unit_provider.is_valid():
 		return
 	var push: Vector2 = Vector2.ZERO
-	var min_sep: float = 0.62 if not is_hero else 0.78
+	var min_sep: float = 0.85 if (_rig_style == "elephant" or _rig_style == "ram" or _rig_style == "chariot") else (0.76 if is_hero or _rig_style == "cavalry" else 0.58)
 	for other in unit_provider.call():
 		if other == self or not is_instance_valid(other) or not other.is_alive():
 			continue
@@ -384,23 +496,29 @@ func _apply_separation(delta: float) -> void:
 
 
 func _attack_building(target: Building3D) -> void:
-	var atk_clip: String = "1H_Ranged_Shoot" if projectile_kind != "" else ("2H_Melee_Attack_Spin" if unit_id == "war_elephant" or unit_id == "khanda_warrior" else "1H_Melee_Attack_Slice_Diagonal")
-	_play_clip(atk_clip, minf(0.65, attack_cooldown * 0.85))
+	var atk_clip: String = "1H_Ranged_Shoot" if (projectile_kind != "" or _rig_style == "elephant" or _rig_style == "chariot") else ("2H_Melee_Attack_Spin" if unit_id == "khanda_warrior" else "1H_Melee_Attack_Slice_Diagonal")
+	_play_clip(atk_clip, minf(0.62, attack_cooldown * 0.85))
+	if _rig_style == "ram" or _rig_style == "elephant" or _rig_style == "cannon":
+		_lunge_timer = 0.28
+	if _rig_style == "cavalry":
+		_play_mount_clip("AnimalArmature|Attack_Headbutt", false)
+
 	if projectile_kind != "" and projectile_spawner.is_valid():
-		projectile_spawner.call(
-			global_position + Vector3(0.0, 1.45, 0.0),
-			target,
-			attack_damage,
-			projectile_kind,
-			splash_radius,
-			wall_multiplier,
-			building_provider
-		)
+		var h_off: float = 1.65 if _rig_style == "cannon" else 1.45
+		var origin: Vector3 = global_position + Vector3(0.0, h_off, 0.0)
+		projectile_spawner.call(origin, target, attack_damage, projectile_kind, splash_radius, wall_multiplier, building_provider)
+		if _rig_style == "cannon" and is_instance_valid(vfx_parent):
+			Vfx3D.spawn_fire_burst(vfx_parent, origin + (-_visual.global_transform.basis.z * 0.7), 0.55)
 		Sfx.play("cannon" if projectile_kind == "fire" else "arrow", 0.12, -11.0)
 	else:
 		var mult: float = wall_multiplier if (target.building_id == "wall" or target.building_id == "gate") else 1.0
 		target.take_damage(attack_damage * mult)
-		Sfx.play("sword", 0.14, -12.0)
+		if _rig_style == "elephant" or _rig_style == "ram":
+			if is_instance_valid(vfx_parent):
+				Vfx3D.spawn_rubble_burst(vfx_parent, target.global_position + Vector3(0.0, 0.8, 0.0), Color("#D6C7A8"), false)
+			if on_shake.is_valid():
+				on_shake.call(0.26, 0.12)
+		Sfx.play("collapse" if (_rig_style == "ram" or _rig_style == "elephant") else "sword", 0.14, -12.0)
 
 
 func _find_nearest_enemy_unit(max_range: float) -> Unit3D:
@@ -421,17 +539,47 @@ func _find_nearest_enemy_unit(max_range: float) -> Unit3D:
 func _find_target_building() -> Building3D:
 	var best: Building3D = null
 	var best_score: float = INF
+	var is_wall_breaker: bool = (unit_id == "ram" or unit_id == "war_elephant")
+	var is_raider: bool = (role == "cavalry")
+	var is_ranged: bool = (projectile_kind != "")
+
 	for b in building_provider.call():
 		if not is_instance_valid(b) or not b.is_alive() or b.is_trap():
 			continue
+		var bid: String = b.building_id
+		var is_wall: bool = (bid == "wall" or bid == "gate")
 		var d: float = grid_pos.distance_to(b.get_grid_center())
-		var pen: float = 0.0
-		if (b.building_id == "wall" or b.building_id == "gate") and wall_multiplier <= 1.0:
-			pen = 3.2
-		elif (b.building_id == "wall" or b.building_id == "gate") and wall_multiplier > 1.0:
-			pen = -1.6
-		if d + pen < best_score:
-			best_score = d + pen
+		var bias: float = 0.0
+
+		if is_wall_breaker:
+			if bid == "gate":
+				bias = -4.6
+			elif bid == "wall":
+				bias = -3.8
+			elif bid == "archer_tower" or bid == "cannon_tower" or bid == "fire_tower":
+				bias = -1.2
+		elif is_raider:
+			# Cavalry hunts Towers, Gold Mints & Keep while preferring breaches over walls!
+			if bid == "archer_tower" or bid == "cannon_tower" or bid == "fire_tower" or bid == "gold_mint":
+				bias = -3.4
+			elif bid == "keep":
+				bias = -1.5
+			elif is_wall:
+				bias = 5.0
+		elif is_ranged:
+			# Ranged units shoot right OVER walls — strongly prefer towers/buildings inside!
+			if is_wall:
+				bias = 8.5
+			elif bid == "archer_tower" or bid == "cannon_tower" or bid == "fire_tower":
+				bias = -1.6
+		else:
+			if is_wall:
+				bias = 3.8
+			elif bid == "guard_house":
+				bias = -0.8
+
+		if d + bias < best_score:
+			best_score = d + bias
 			best = b
 	return best
 
@@ -458,6 +606,19 @@ func _play_clip(clip: String, lock_sec: float) -> void:
 		_action_lock_timer = lock_sec
 
 
+func _play_mount_clip(clip: String, loop_clip: bool) -> void:
+	for mp in _mount_anims:
+		if not is_instance_valid(mp):
+			continue
+		var ap: AnimationPlayer = mp as AnimationPlayer
+		if ap.has_animation(clip):
+			var anim: Animation = ap.get_animation(clip)
+			if anim != null:
+				anim.loop_mode = Animation.LOOP_LINEAR if loop_clip else Animation.LOOP_NONE
+			if not loop_clip or ap.current_animation != clip:
+				ap.play(clip, 0.14)
+
+
 func _face_toward(world_pt: Vector3) -> void:
 	var p: Vector3 = world_pt
 	p.y = global_position.y
@@ -473,38 +634,15 @@ func _build_visual() -> void:
 	_model_holder.rotation_degrees = Vector3(0.0, 180.0, 0.0)
 	_visual.add_child(_model_holder)
 
-	var ps: PackedScene = GameData.get_model_scene(unit_id)
-	var sc: float = 0.78
-	if ps == null:
-		var rel: String = "characters/Knight.glb"
-		var role: String = str(def.get("role", "melee"))
-		if team == "defender":
-			rel = "characters/Knight.glb"
-			sc = 0.72
-		elif is_hero:
-			rel = "characters/Mage.glb" if (unit_id == "hero_gupta" or unit_id == "hero_byzantine" or unit_id == "hero_persian") else "characters/Knight.glb"
-			sc = 1.08
-		elif unit_id == "war_elephant":
-			rel = "characters/Barbarian.glb"
-			sc = 1.2
-		elif role == "ranged" or unit_id == "rocket_cart":
-			rel = "characters/Rogue_Hooded.glb"
-			sc = 0.76
-		elif unit_id == "mavala" or unit_id == "khanda_warrior" or unit_id == "twin_blade":
-			rel = "characters/Barbarian.glb"
-			sc = 0.82
-		ps = GameData.get_kaykit(rel)
+	var rig: Dictionary = SiegeModels3D.build_unit_rig(_model_holder, unit_id, def, _empire_id, team, is_hero)
+	_anim_player = rig.get("rider_anim", null)
+	_mount_anims = rig.get("mount_anims", [])
+	_rig_style = str(rig.get("style", "foot"))
+	_bar_height = float(rig.get("bar_height", 2.35))
+	_play_loop("Idle")
+	_play_mount_clip("AnimalArmature|Idle", true)
 
-	if ps != null:
-		var inst: Node = ps.instantiate()
-		_model_holder.scale = Vector3(sc, sc, sc)
-		_model_holder.add_child(inst)
-		var aps: Array = inst.find_children("*", "AnimationPlayer", true, false)
-		if aps.size() > 0:
-			_anim_player = aps[0] as AnimationPlayer
-			_play_loop("Idle")
-
-	# Crimson ring under enemy garrison defenders so players immediately distinguish teams!
+	# Crimson ring under enemy garrison defenders
 	if team == "defender":
 		var dr: MeshInstance3D = MeshInstance3D.new()
 		var dtm: TorusMesh = TorusMesh.new()
@@ -524,8 +662,8 @@ func _build_visual() -> void:
 	if is_hero:
 		var hr: MeshInstance3D = MeshInstance3D.new()
 		var htm: TorusMesh = TorusMesh.new()
-		htm.inner_radius = 0.75
-		htm.outer_radius = 0.94
+		htm.inner_radius = 0.85 if _rig_style == "cavalry" else 0.72
+		htm.outer_radius = 1.05 if _rig_style == "cavalry" else 0.90
 		hr.mesh = htm
 		hr.position = Vector3(0.0, 0.09, 0.0)
 		var hm: StandardMaterial3D = StandardMaterial3D.new()
@@ -539,8 +677,9 @@ func _build_visual() -> void:
 
 	_rally_ring = MeshInstance3D.new()
 	var rtm: TorusMesh = TorusMesh.new()
-	rtm.inner_radius = 0.62 if not is_hero else 0.98
-	rtm.outer_radius = 0.78 if not is_hero else 1.15
+	var base_r: float = 1.08 if (_rig_style == "elephant" or _rig_style == "ram" or _rig_style == "chariot") else (0.95 if is_hero or _rig_style == "cavalry" else 0.62)
+	rtm.inner_radius = base_r
+	rtm.outer_radius = base_r + 0.17
 	_rally_ring.mesh = rtm
 	_rally_ring.position = Vector3(0.0, 0.1, 0.0)
 	var rm: StandardMaterial3D = StandardMaterial3D.new()
@@ -554,7 +693,7 @@ func _build_visual() -> void:
 	add_child(_rally_ring)
 
 	_hp_root = Node3D.new()
-	_hp_root.position = Vector3(0.0, 3.1 if is_hero or unit_id == "war_elephant" else 2.25, 0.0)
+	_hp_root.position = Vector3(0.0, _bar_height, 0.0)
 	_hp_root.visible = false
 	add_child(_hp_root)
 

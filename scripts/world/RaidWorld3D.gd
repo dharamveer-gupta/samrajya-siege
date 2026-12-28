@@ -6,8 +6,8 @@ extends Node3D
 ## - Dynamic breach re-pathing: smash a wall/gate and squads flood right through!
 ## - Guard House & Keep patrolling defender garrisons fighting unit-vs-unit
 ## - Hidden Caltrop & Agni Mine Traps
-## - Clean touch controls: tap border ALWAYS deploys, drag from troops ALWAYS draws blue rally arrow!
-## - War horns, sword/bow/cannon/collapse SFX & 3-star victory loop
+## - Clean touch controls: tap perimeter deploys, drag from troops draws blue rally arrow & locks red target reticle!
+## - Full siege roster: Infantry, Archers, Empire Unique (Cavalry/Chariot/etc.), Battering Ram, War Elephant, Rocket Cart & Hero
 
 signal raid_hud_updated(info: Dictionary)
 signal raid_finished(result: Dictionary)
@@ -20,14 +20,18 @@ var campaign_def: Dictionary = {}
 var enemy_empire_id: String = "rajput"
 var selected_deploy_id: String = ""
 var remaining_deploys: Dictionary = {}
+var deploy_order: Array = []
 var deployed_hero: Unit3D = null
 
 var _terrain: TerrainBuilder3D
 var _entities: Node3D
 var _fx_layer: Node3D
-var _deploy_overlay: MeshInstance3D
+var _deploy_overlay: Node3D
 var _rally_mesh: MeshInstance3D
 var _rally_arrow_tip: MeshInstance3D
+var _target_reticle: MeshInstance3D
+var _target_reticle_timer: float = 0.0
+var _target_reticle_bld: Building3D = null
 var _nav_grid: NavGrid3D = NavGrid3D.new()
 
 var _buildings: Array = []
@@ -51,6 +55,7 @@ var _rally_points_grid: Array = []
 var _rally_visual_timer: float = 0.0
 var _last_hud_sec: int = -1
 var _last_hero_cd_sec: int = -2
+var _reticle_phase: float = 0.0
 
 
 func setup(p_camera: SiegeCamera3D) -> void:
@@ -72,29 +77,59 @@ func _ready() -> void:
 
 
 func _build_deploy_overlay() -> void:
-	_deploy_overlay = MeshInstance3D.new()
+	# Sleek perimeter band + glowing emerald dashed inner/outer frame (much cleaner than heavy blocks!)
+	_deploy_overlay = Node3D.new()
+
+	var band: MeshInstance3D = MeshInstance3D.new()
 	var im: ImmediateMesh = ImmediateMesh.new()
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(0.22, 0.92, 0.38, 0.22)
+	mat.albedo_color = Color(0.18, 0.9, 0.42, 0.11)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES, mat)
-	for gy in range(TerrainBuilder3D.GRID_SIZE):
-		for gx in range(TerrainBuilder3D.GRID_SIZE):
-			if _is_deploy_zone(Vector2(float(gx) + 0.5, float(gy) + 0.5)):
-				var p0: Vector3 = TerrainBuilder3D.grid_to_world(gx, gy) + Vector3(0.0, 0.06, 0.0)
-				var p1: Vector3 = TerrainBuilder3D.grid_to_world(gx + 1, gy) + Vector3(0.0, 0.06, 0.0)
-				var p2: Vector3 = TerrainBuilder3D.grid_to_world(gx + 1, gy + 1) + Vector3(0.0, 0.06, 0.0)
-				var p3: Vector3 = TerrainBuilder3D.grid_to_world(gx, gy + 1) + Vector3(0.0, 0.06, 0.0)
-				im.surface_add_vertex(p0)
-				im.surface_add_vertex(p1)
-				im.surface_add_vertex(p2)
-				im.surface_add_vertex(p0)
-				im.surface_add_vertex(p2)
-				im.surface_add_vertex(p3)
+	var gmax: float = float(TerrainBuilder3D.GRID_SIZE)
+	var b: float = DEPLOY_BORDER
+	var strips: Array = [
+		[0.0, 0.0, gmax, b],
+		[0.0, gmax - b, gmax, gmax],
+		[0.0, b, b, gmax - b],
+		[gmax - b, b, gmax, gmax - b],
+	]
+	for st in strips:
+		var x0: float = float(st[0]); var y0: float = float(st[1])
+		var x1: float = float(st[2]); var y1: float = float(st[3])
+		var p0: Vector3 = TerrainBuilder3D.grid_to_world(x0, y0) + Vector3(0.0, 0.05, 0.0)
+		var p1: Vector3 = TerrainBuilder3D.grid_to_world(x1, y0) + Vector3(0.0, 0.05, 0.0)
+		var p2: Vector3 = TerrainBuilder3D.grid_to_world(x1, y1) + Vector3(0.0, 0.05, 0.0)
+		var p3: Vector3 = TerrainBuilder3D.grid_to_world(x0, y1) + Vector3(0.0, 0.05, 0.0)
+		im.surface_add_vertex(p0); im.surface_add_vertex(p1); im.surface_add_vertex(p2)
+		im.surface_add_vertex(p0); im.surface_add_vertex(p2); im.surface_add_vertex(p3)
 	im.surface_end()
-	_deploy_overlay.mesh = im
-	_deploy_overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	band.mesh = im
+	band.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_deploy_overlay.add_child(band)
+
+	# Crisp dashed lime border around the inner deploy edge
+	var rim: MeshInstance3D = MeshInstance3D.new()
+	var rim_im: ImmediateMesh = ImmediateMesh.new()
+	var rmat: StandardMaterial3D = StandardMaterial3D.new()
+	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rmat.albedo_color = Color(0.38, 1.0, 0.56, 0.72)
+	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rim_im.surface_begin(Mesh.PRIMITIVE_LINES, rmat)
+	for edge_idx in [b, gmax - b]:
+		var t: float = b
+		while t < gmax - b:
+			var t2: float = minf(t + 0.85, gmax - b)
+			rim_im.surface_add_vertex(TerrainBuilder3D.grid_to_world(t, edge_idx) + Vector3(0.0, 0.09, 0.0))
+			rim_im.surface_add_vertex(TerrainBuilder3D.grid_to_world(t2, edge_idx) + Vector3(0.0, 0.09, 0.0))
+			rim_im.surface_add_vertex(TerrainBuilder3D.grid_to_world(edge_idx, t) + Vector3(0.0, 0.09, 0.0))
+			rim_im.surface_add_vertex(TerrainBuilder3D.grid_to_world(edge_idx, t2) + Vector3(0.0, 0.09, 0.0))
+			t += 1.45
+	rim_im.surface_end()
+	rim.mesh = rim_im
+	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_deploy_overlay.add_child(rim)
 	add_child(_deploy_overlay)
 
 
@@ -121,6 +156,25 @@ func _build_rally_visuals() -> void:
 	_rally_arrow_tip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_rally_arrow_tip)
 
+	# Glowing pulsing red target-lock reticle ring around a rallied building/Keep!
+	_target_reticle = MeshInstance3D.new()
+	var tm: TorusMesh = TorusMesh.new()
+	tm.inner_radius = 1.65
+	tm.outer_radius = 2.02
+	tm.rings = 32
+	tm.ring_segments = 8
+	_target_reticle.mesh = tm
+	var tmat: StandardMaterial3D = StandardMaterial3D.new()
+	tmat.albedo_color = Color("#EF4444")
+	tmat.emission_enabled = true
+	tmat.emission = Color("#FF2D20")
+	tmat.emission_energy_multiplier = 3.2
+	tmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_target_reticle.material_override = tmat
+	_target_reticle.visible = false
+	_target_reticle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_target_reticle)
+
 
 func start_campaign(campaign_id: String) -> void:
 	_clear_world()
@@ -129,6 +183,7 @@ func start_campaign(campaign_id: String) -> void:
 		campaign_def = GameData.campaigns[0]
 	enemy_empire_id = str(campaign_def.get("empire_id", "rajput"))
 	_terrain.build_valley(enemy_empire_id, true)
+	_terrain.set_grid_visible(false)
 
 	_time_left = RAID_DURATION
 	_destroyed_count = 0
@@ -137,6 +192,8 @@ func start_campaign(campaign_id: String) -> void:
 	deployed_hero = null
 	_rally_points_grid.clear()
 	_rally_visual_timer = 0.0
+	_target_reticle_timer = 0.0
+	_target_reticle_bld = null
 	_last_hud_sec = -1
 	_last_hero_cd_sec = -2
 
@@ -164,7 +221,6 @@ func start_campaign(campaign_id: String) -> void:
 	_refresh_all_walls()
 	_nav_grid.rebuild(_buildings)
 
-	# Spawn patrolling garrison defenders after nav_grid is ready!
 	for gs in guard_spawns:
 		var base_p: Vector2 = gs["pos"] as Vector2
 		var cnt: int = int(gs["count"])
@@ -175,10 +231,12 @@ func start_campaign(campaign_id: String) -> void:
 	var emp: Dictionary = GameData.get_empire(GameState.selected_empire_id)
 	var unique_id: String = str(emp.get("unique_unit_id", "gupta_lancer"))
 	var hero_id: String = str(emp.get("hero_id", "hero_gupta"))
+	deploy_order = ["swordsman", "archer", unique_id, "ram", "war_elephant", "rocket_cart", hero_id]
 	remaining_deploys = {
 		"swordsman": 4,
 		"archer": 4,
 		unique_id: 2,
+		"ram": 2,
 		"war_elephant": 2,
 		"rocket_cart": 2,
 		hero_id: 1
@@ -246,6 +304,8 @@ func _clear_world() -> void:
 		c.queue_free()
 	_rally_mesh.mesh = null
 	_rally_arrow_tip.visible = false
+	_target_reticle.visible = false
+	_target_reticle_bld = null
 
 
 func select_deploy_unit(unit_id: String) -> void:
@@ -306,9 +366,11 @@ func _spawn_projectile(start_pos: Vector3, target: Node3D, dmg: float, kind: Str
 
 
 func _on_building_destroyed(b: Building3D) -> void:
+	if b == _target_reticle_bld:
+		_target_reticle_bld = null
+		_target_reticle.visible = false
 	if not b.is_trap():
 		_destroyed_count += 1
-	# Rebuild A* NavGrid immediately so attackers rush right through the new breach!
 	_nav_grid.rebuild(_buildings)
 	for u in _attackers:
 		if is_instance_valid(u) and u.is_alive():
@@ -398,6 +460,18 @@ func _process(delta: float) -> void:
 		if _rally_visual_timer <= 0.0:
 			_rally_mesh.mesh = null
 			_rally_arrow_tip.visible = false
+	if _target_reticle_timer > 0.0:
+		_target_reticle_timer = maxf(0.0, _target_reticle_timer - delta)
+		_reticle_phase += delta * 8.0
+		if is_instance_valid(_target_reticle_bld) and _target_reticle_bld.is_alive():
+			var s: float = (float(_target_reticle_bld.size) * 0.62) + sin(_reticle_phase) * 0.14
+			_target_reticle.scale = Vector3(s, 1.0, s)
+			_target_reticle.global_position = _target_reticle_bld.global_position + Vector3(0.0, 0.22, 0.0)
+			_target_reticle.visible = true
+		if _target_reticle_timer <= 0.0 or not is_instance_valid(_target_reticle_bld) or not _target_reticle_bld.is_alive():
+			_target_reticle.visible = false
+			_target_reticle_bld = null
+
 	if not _battle_active:
 		return
 	_time_left = maxf(0.0, _time_left - delta)
@@ -421,11 +495,27 @@ func _emit_hud() -> void:
 		"destruction_pct": _get_destruction_pct(),
 		"stars": _get_stars(),
 		"remaining_deploys": remaining_deploys,
+		"deploy_order": deploy_order,
 		"selected_deploy_id": selected_deploy_id,
 		"hero_alive": is_instance_valid(deployed_hero),
 		"hero_cd": hero_cd,
 		"hero_ability_name": hero_ab
 	})
+
+
+func _find_building_near_grid(g: Vector2, pad: float = 0.75) -> Building3D:
+	var best: Building3D = null
+	var best_d: float = INF
+	for b in _buildings:
+		if not is_instance_valid(b) or not b.is_alive() or b.is_trap():
+			continue
+		var c: Vector2 = b.get_grid_center()
+		var max_r: float = float(b.size) * 0.5 + pad
+		var d: float = g.distance_to(c)
+		if d <= max_r and d < best_d:
+			best_d = d
+			best = b
+	return best
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -451,17 +541,23 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				if _drawing_rally:
 					if _rally_points_grid.size() >= 2:
+						var end_g: Vector2 = _rally_points_grid[-1] as Vector2
+						var locked_b: Building3D = _find_building_near_grid(end_g, 0.9)
 						for u in _rally_units:
 							if is_instance_valid(u) and u.is_alive():
-								u.set_rally_path(_rally_points_grid)
+								u.set_rally_path(_rally_points_grid, locked_b)
 						_rally_visual_timer = 1.6
+						if is_instance_valid(locked_b):
+							_target_reticle_bld = locked_b
+							_target_reticle_timer = 2.6
+							emit_signal("toast_message", "Target locked: %s (%d troops)" % [str(locked_b.def.get("name", "Building")), _rally_units.size()])
+						else:
+							emit_signal("toast_message", "Rallying %d troops!" % _rally_units.size())
 						Sfx.play("rally", 0.06, -8.0)
-						emit_signal("toast_message", "Rallying %d troops!" % _rally_units.size())
 					else:
 						_rally_mesh.mesh = null
 						_rally_arrow_tip.visible = false
 				elif _pressed_active and not _drag_moved:
-					# Quick TAP always deploys on the border — never hijacked by nearby troops!
 					_try_deploy_at(_camera.raycast_ground(mb.position))
 				_pressed_active = false
 				_drawing_rally = false
@@ -479,6 +575,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			var g: Vector2 = TerrainBuilder3D.world_to_grid(_camera.raycast_ground(mm.position))
 			g.x = clampf(g.x, 0.25, float(TerrainBuilder3D.GRID_SIZE) - 0.25)
 			g.y = clampf(g.y, 0.25, float(TerrainBuilder3D.GRID_SIZE) - 0.25)
+			var hover_b: Building3D = _find_building_near_grid(g, 0.85)
+			if is_instance_valid(hover_b):
+				_target_reticle_bld = hover_b
+				_target_reticle_timer = 0.25
 			if _rally_points_grid.is_empty() or (_rally_points_grid[-1] as Vector2).distance_to(g) >= 0.45:
 				_rally_points_grid.append(g)
 				_update_rally_ribbon()
@@ -544,7 +644,7 @@ func _try_deploy_at(world_pos: Vector3) -> void:
 		return
 	var g: Vector2 = TerrainBuilder3D.world_to_grid(world_pos)
 	if not _is_deploy_zone(g):
-		emit_signal("toast_message", "Tap inside the green border to deploy (drag troops to steer!)")
+		emit_signal("toast_message", "Tap the outer border to deploy (drag troops to target!)")
 		return
 	var def: Dictionary = GameData.get_unit(selected_deploy_id)
 	var sq: int = int(def.get("squad_size", 1))
@@ -571,8 +671,8 @@ func _try_deploy_at(world_pos: Vector3) -> void:
 
 	if int(remaining_deploys[selected_deploy_id]) <= 0:
 		selected_deploy_id = ""
-		for k in remaining_deploys.keys():
-			if int(remaining_deploys[k]) > 0:
+		for k in deploy_order:
+			if int(remaining_deploys.get(str(k), 0)) > 0:
 				selected_deploy_id = str(k)
 				break
 	_deploy_overlay.visible = (_battle_active and selected_deploy_id != "")

@@ -1,9 +1,11 @@
 class_name BaseWorld3D
 extends Node3D
 
-## True 3D Castle Base Builder: sunlit valley terrain, auto-connecting walls & Fort Gates,
-## Move existing buildings, ground raycast placement ghost, tap-to-select/upgrade/remove,
-## and offline/live economy income ticks.
+## True 3D Castle Base Builder:
+## - Clean sunlit valley (grid lines hidden until placing or moving a building!)
+## - Auto-connecting walls & Fort Gates + continuous wall drag-painting
+## - Move, Upgrade, Remove existing structures
+## - Live economy income bubbles floating above Farms, Mills, Quarries & Gold Mints (tap to collect!)
 
 signal selection_changed(building: Building3D)
 signal build_mode_changed(active: bool, label: String)
@@ -22,6 +24,7 @@ var _camera: SiegeCamera3D
 var _dragging: bool = false
 var _drag_moved: bool = false
 var _press_screen: Vector2 = Vector2.ZERO
+var _last_painted_cell: Vector2i = Vector2i(-999, -999)
 var _prod_timer: float = 0.0
 
 
@@ -52,6 +55,7 @@ func _ready() -> void:
 func reload_from_state() -> void:
 	cancel_action()
 	_terrain.build_valley(GameState.selected_empire_id, false)
+	_terrain.set_grid_visible(false)
 	for b in _buildings:
 		if is_instance_valid(b):
 			b.queue_free()
@@ -64,6 +68,9 @@ func reload_from_state() -> void:
 		_buildings_root.add_child(b)
 		b.vfx_parent = self
 		b.setup(str(entry["id"]), int(entry["gx"]), int(entry["gy"]), GameState.selected_empire_id, int(entry.get("level", 1)), false, false)
+		# Seed a small ready-to-collect bubble on economy buildings so base feels alive immediately!
+		if b.produces_kind != "":
+			b.add_pending_resource(12.0 * float(b.level))
 		_buildings.append(b)
 	_refresh_all_walls()
 
@@ -86,14 +93,17 @@ func _refresh_all_walls() -> void:
 func set_pending_build(building_id: String) -> void:
 	moving_building = null
 	pending_build_id = building_id
+	_last_painted_cell = Vector2i(-999, -999)
 	if building_id != "" and is_instance_valid(selected_building):
 		selected_building.set_selected(false)
 		selected_building = null
 		emit_signal("selection_changed", null)
 	_ghost.visible = false
+	_terrain.set_grid_visible(building_id != "")
 	if building_id != "":
 		var def: Dictionary = GameData.get_building(building_id)
-		emit_signal("build_mode_changed", true, "Placing: %s — Tap green tile" % str(def.get("name", building_id)))
+		var hint: String = "Drag across tiles to paint Walls!" if building_id == "wall" else "Tap a green tile to place"
+		emit_signal("build_mode_changed", true, "%s — %s" % [str(def.get("name", building_id)), hint])
 	else:
 		emit_signal("build_mode_changed", false, "")
 
@@ -103,15 +113,34 @@ func start_move_selected() -> void:
 		return
 	pending_build_id = ""
 	moving_building = selected_building
-	emit_signal("build_mode_changed", true, "Moving: %s — Tap destination tile" % str(moving_building.def.get("name", "Building")))
+	_terrain.set_grid_visible(true)
+	emit_signal("build_mode_changed", true, "Moving %s — Tap destination tile" % str(moving_building.def.get("name", "Building")))
 
 
 func cancel_action() -> void:
 	pending_build_id = ""
 	moving_building = null
+	_last_painted_cell = Vector2i(-999, -999)
 	if is_instance_valid(_ghost):
 		_ghost.visible = false
+	if is_instance_valid(_terrain):
+		_terrain.set_grid_visible(false)
 	emit_signal("build_mode_changed", false, "")
+
+
+func collect_all_resources() -> void:
+	var totals: Dictionary = {"food": 0.0, "wood": 0.0, "stone": 0.0, "gold": 0.0}
+	var any: bool = false
+	for b in _buildings:
+		if is_instance_valid(b) and b.can_collect():
+			var got: Dictionary = b.collect_pending_resource()
+			if not got.is_empty():
+				var k: String = str(got["kind"])
+				totals[k] = float(totals.get(k, 0.0)) + float(got["amount"])
+				any = true
+	if any:
+		GameState.add_resources(float(totals["food"]), float(totals["wood"]), float(totals["stone"]), float(totals["gold"]), true)
+		emit_signal("toast_message", "Collected +%dF +%dW +%dS +%dG" % [int(totals["food"]), int(totals["wood"]), int(totals["stone"]), int(totals["gold"])])
 
 
 func upgrade_selected() -> void:
@@ -168,20 +197,22 @@ func _process(delta: float) -> void:
 	if not visible or GameState.mode != "BASE":
 		return
 	_prod_timer += delta
-	if _prod_timer >= 3.0:
+	if _prod_timer >= 2.0:
 		_prod_timer = 0.0
-		var rates: Dictionary = GameState.get_production_rates()
-		GameState.add_resources(
-			float(rates["food"]) * 0.25,
-			float(rates["wood"]) * 0.25,
-			float(rates["stone"]) * 0.25,
-			float(rates["gold"]) * 0.25,
-			false
-		)
+		var emp: String = GameState.selected_empire_id
+		for b in _buildings:
+			if is_instance_valid(b) and b.produces_kind != "":
+				var rate: float = float(b.def.get("produce_rate", 0.0)) * (1.0 + 0.35 * float(b.level - 1)) * 0.16
+				if emp == "gupta" and (b.produces_kind == "gold" or b.produces_kind == "food"):
+					rate *= 1.2
+				elif emp == "chola" and (b.produces_kind == "stone" or b.produces_kind == "wood"):
+					rate *= 1.15
+				elif emp == "persian" and b.produces_kind == "gold":
+					rate *= 1.15
+				b.add_pending_resource(rate)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Prevent input leaking behind the title menu or campaign modal!
 	if not visible or GameState.mode != "BASE":
 		_dragging = false
 		return
@@ -196,6 +227,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_dragging = true
 				_drag_moved = false
 				_press_screen = mb.position
+				_last_painted_cell = Vector2i(-999, -999)
 			else:
 				if _dragging and not _drag_moved:
 					_handle_tap(mb.position)
@@ -210,7 +242,38 @@ func _unhandled_input(event: InputEvent) -> void:
 			if mm.position.distance_to(_press_screen) > 18.0:
 				_drag_moved = true
 			if _drag_moved and is_instance_valid(_camera):
-				_camera.pan_by_screen_delta(mm.relative)
+				if pending_build_id == "wall":
+					# Effortless Castle Siege wall drag-painting!
+					_paint_wall_at(mm.position)
+				else:
+					_camera.pan_by_screen_delta(mm.relative)
+
+
+func _paint_wall_at(screen_pos: Vector2) -> void:
+	var wp: Vector3 = _camera.raycast_ground(screen_pos)
+	var g: Vector2 = TerrainBuilder3D.world_to_grid(wp)
+	var cell: Vector2i = Vector2i(int(floorf(g.x)), int(floorf(g.y)))
+	if cell == _last_painted_cell:
+		return
+	_last_painted_cell = cell
+	if not _can_place("wall", cell.x, cell.y):
+		return
+	var def: Dictionary = GameData.get_building("wall")
+	var cw: int = int(def.get("cost_wood", 0))
+	var cs: int = int(def.get("cost_stone", 0))
+	var cg: int = int(def.get("cost_gold", 0))
+	if not GameState.can_afford(cw, cs, cg):
+		return
+	GameState.spend(cw, cs, cg)
+	var b: Building3D = Building3D.new()
+	_buildings_root.add_child(b)
+	b.vfx_parent = self
+	b.setup("wall", cell.x, cell.y, GameState.selected_empire_id, 1, false, false)
+	_buildings.append(b)
+	GameState.base_buildings.append({ "id": "wall", "gx": cell.x, "gy": cell.y, "level": 1 })
+	Sfx.play("build", 0.1, -10.0)
+	_refresh_all_walls()
+	GameState.save_game()
 
 
 func _update_ghost(screen_pos: Vector2) -> void:
@@ -307,7 +370,7 @@ func _handle_tap(screen_pos: Vector2) -> void:
 			cancel_action()
 		return
 
-	# 3. Select existing building
+	# 3. Tap existing building: collect economy bubble first, then select!
 	var found: Building3D = null
 	for b in _buildings:
 		if not is_instance_valid(b):
@@ -315,6 +378,18 @@ func _handle_tap(screen_pos: Vector2) -> void:
 		if gx >= b.gx and gx < b.gx + b.size and gy >= b.gy and gy < b.gy + b.size:
 			found = b
 			break
+	if is_instance_valid(found) and found.can_collect():
+		var got: Dictionary = found.collect_pending_resource()
+		if not got.is_empty():
+			var amt: float = float(got["amount"])
+			match str(got["kind"]):
+				"food": GameState.add_resources(amt, 0, 0, 0, true)
+				"wood": GameState.add_resources(0, amt, 0, 0, true)
+				"stone": GameState.add_resources(0, 0, amt, 0, true)
+				"gold": GameState.add_resources(0, 0, 0, amt, true)
+			emit_signal("toast_message", "Collected +%d %s!" % [int(amt), str(got["kind"]).capitalize()])
+			return
+
 	if is_instance_valid(selected_building):
 		selected_building.set_selected(false)
 	selected_building = found

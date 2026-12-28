@@ -11,6 +11,7 @@ const GRID_SIZE: int = 20
 const TILE_SIZE: float = 2.0
 
 var _water_mat: StandardMaterial3D = null
+var _grid_lines: Node3D = null
 var _clouds: Array = []
 var _time: float = 0.0
 
@@ -194,8 +195,15 @@ func build_valley(empire_id: String = "gupta", show_siege_camp: bool = false) ->
 		if cnode != null:
 			_clouds.append(cnode)
 
-	# Subtle faint grid overlay
-	add_child(_build_grid_lines())
+	# Subtle placement grid overlay (hidden by default; shown only in Build/Move mode!)
+	_grid_lines = _build_grid_lines()
+	_grid_lines.visible = false
+	add_child(_grid_lines)
+
+
+func set_grid_visible(show_grid: bool) -> void:
+	if is_instance_valid(_grid_lines):
+		_grid_lines.visible = show_grid
 
 
 func _place_model(rel: String, pos: Vector3, sc: float, rot_y_deg: float) -> Node3D:
